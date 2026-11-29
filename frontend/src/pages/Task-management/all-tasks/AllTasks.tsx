@@ -566,27 +566,28 @@ export default function AllTasks({
                       <td>
                         <div className="at-row-actions">
                           <Link
-                            className="dash-button dash-button-outline"
+                            className="dash-button dash-button-outline at-icon-action"
                             to={`${TASKS_PATH}/${task.id}`}
+                            title="View task"
                             aria-label={`View ${task.title}`}
                           >
-                            <Eye size={15} />
-                            View
+                            <Eye size={16} />
                           </Link>
                           {initialBucket === "active" ? (
                             <>
                               <Link
-                                className="dash-button dash-button-outline"
+                                className="dash-button dash-button-outline at-icon-action"
                                 to={`${TASKS_PATH}/${task.id}/edit`}
+                                title="Edit task"
                                 aria-label={`Edit ${task.title}`}
                               >
-                                <Pencil size={15} />
-                                Edit
+                                <Pencil size={16} />
                               </Link>
                               <button
                                 type="button"
                                 disabled={busyId !== null}
-                                className="dash-button dash-button-outline"
+                                className="dash-button dash-button-outline at-icon-action"
+                                title="Duplicate task"
                                 aria-label={`Duplicate ${task.title}`}
                                 onClick={() =>
                                   navigate(`${TASKS_PATH}/create`, {
@@ -596,30 +597,29 @@ export default function AllTasks({
                                   })
                                 }
                               >
-                                <Copy size={15} />
-                                Duplicate
+                                <Copy size={16} />
                               </button>
                               <button
                                 type="button"
                                 disabled={busyId !== null}
-                                className="dash-button dash-button-outline at-danger-btn"
+                                className="dash-button dash-button-outline at-icon-action at-danger-btn"
+                                title="Delete task"
                                 aria-label={`Delete ${task.title}`}
                                 onClick={() => void handleDelete(task)}
                               >
-                                <Trash2 size={15} />
-                                {busyId === task.id ? "Deleting..." : "Delete"}
+                                <Trash2 size={16} />
                               </button>
                             </>
                           ) : (
                             <button
                               type="button"
                               disabled={busyId !== null}
-                              className="dash-button dash-button-outline"
+                              className="dash-button dash-button-outline at-icon-action"
+                              title="Restore task"
                               aria-label={`Restore ${task.title}`}
                               onClick={() => void handleRestore(task)}
                             >
-                              <RotateCcw size={15} />
-                              {busyId === task.id ? "Restoring..." : "Restore"}
+                              <RotateCcw size={16} />
                             </button>
                           )}
                         </div>
