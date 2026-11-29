@@ -30,6 +30,7 @@ from app.schemas.dashboard import (
     TransactionResponse,
     WidgetKey,
 )
+from app.services.tasks import change_task, lock_owner
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
 CurrentUser = Annotated[User, Depends(get_current_user)]
@@ -82,7 +83,7 @@ def read_dashboard(
         "user": user,
         "tasks": db.scalars(
             select(DashboardTask)
-            .where(DashboardTask.user_id == user.id)
+            .where(DashboardTask.user_id == user.id, DashboardTask.bucket == "active")
             .order_by(DashboardTask.created_at.desc())
         ).all(),
         "transactions": db.scalars(
@@ -104,6 +105,7 @@ def create_task(
 
 @router.patch("/tasks/{task_id}", response_model=TaskResponse)
 def update_task(task_id: UUID, payload: TaskUpdate, user: CurrentUser, db: Database):
+    lock_owner(db, user.id)
     task = db.scalar(
         select(DashboardTask).where(
             DashboardTask.id == task_id, DashboardTask.user_id == user.id
@@ -111,7 +113,7 @@ def update_task(task_id: UUID, payload: TaskUpdate, user: CurrentUser, db: Datab
     )
     if task is None:
         raise HTTPException(404, "Task not found.")
-    task.completed = payload.completed
+    change_task(task, {"status": "Done" if payload.completed else "To Do"})
     db.commit()
     db.refresh(task)
     return task

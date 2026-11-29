@@ -47,14 +47,20 @@ export class DashboardApiError extends Error {
   }
 }
 
-export async function dashboardRequest<T>(
+export type RequestOptions = { method?: string; body?: unknown; signal?: AbortSignal; requestKey?: string };
+
+export function dashboardRequest<T>(path = "", options: RequestOptions = {}): Promise<T> {
+  return apiRequest<T>(`/dashboard${path}`, options);
+}
+
+export async function apiRequest<T>(
   path = "",
-  options: { method?: string; body?: unknown; signal?: AbortSignal; requestKey?: string } = {},
+  options: RequestOptions = {},
 ): Promise<T> {
   const timeout = AbortSignal.timeout(15_000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   try {
-    const response = await fetch(`${API_BASE}/dashboard${path}`, {
+    const response = await fetch(`${API_BASE}${path}`, {
       method: options.method || "GET",
       credentials: "include",
       cache: "no-store",

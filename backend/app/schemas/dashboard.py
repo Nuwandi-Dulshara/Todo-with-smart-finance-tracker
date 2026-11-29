@@ -80,6 +80,11 @@ class Timestamped(DashboardModel):
 
 class TaskResponse(TaskCreate, Timestamped):
     completed: bool
+    due_date: date | None
+
+    @field_serializer("due_date")
+    def serialize_date(self, value):
+        return value.isoformat() if value else ""
 
 
 class TransactionCreate(DashboardModel):

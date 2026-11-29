@@ -3,12 +3,14 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -56,8 +58,18 @@ class DashboardTask(Base):
     title: Mapped[str] = mapped_column(String(120))
     category: Mapped[str] = mapped_column(String(60))
     priority: Mapped[str] = mapped_column(String(6))
-    due_date: Mapped[date] = mapped_column(Date)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(11), default="To Do")
+    bucket: Mapped[str] = mapped_column(String(8), default="active")
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    tracked_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    timer_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
