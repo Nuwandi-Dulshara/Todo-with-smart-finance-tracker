@@ -400,6 +400,17 @@
   white-space: nowrap;
 }
 
+.at-row-actions .at-icon-action {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .at-danger-btn:hover {
   border-color: rgba(251, 113, 133, 0.55) !important;
   color: #fb7185 !important;
