@@ -1,3 +1,4 @@
+import { useWorkspace } from "../../layouts/WorkspaceContext";
 
 import {
   useEffect,
@@ -6,7 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Activity,
   AlertCircle,
@@ -20,14 +21,11 @@ import {
   ChevronDown,
   Clock3,
   CreditCard,
-  LayoutDashboard,
   ListTodo,
   Menu,
   Moon,
-  MoreHorizontal,
   Plus,
   Settings2,
-  ShieldCheck,
   Sun,
   Target,
   TrendingDown,
@@ -35,13 +33,13 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import "./Dashboard.css";
-import { dateKey, subscribeLocalDate, sumAmounts, subtractAmounts } from "../lib/dashboardUtils";
+import "../Dashboard.css";
+import { dateKey, subscribeLocalDate, sumAmounts, subtractAmounts } from "../../lib/dashboardUtils";
 import {
   dashboardRequest, DashboardApiError, defaultWidgets,
   type DashboardData, type DashboardUser, type Task, type TaskPriority,
   type Transaction, type TransactionType, type WidgetKey, type WidgetSettings,
-} from "../lib/dashboardApi";
+} from "../../lib/dashboardApi";
 
 /* =========================================================
    TYPES
@@ -106,22 +104,6 @@ const widgetLabels: { key: WidgetKey; label: string }[] = [
   { key: "weekly", label: "Weekly summary" },
   { key: "linked", label: "Task-related spending" },
 ];
-
-function Brand() {
-  return (
-    <Link to="/" className="dash-brand" aria-label="Organix AI home">
-      <span className="dash-brand-symbol" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      <strong>
-        Organix<span>AI</span>
-      </strong>
-    </Link>
-  );
-}
 
 function Panel({
   title,
@@ -189,22 +171,13 @@ export default function Dashboard() {
   const currentMonth = currentDate.slice(0, 7);
 
   useEffect(() => subscribeLocalDate(setCurrentDate), []);
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try {
-      return localStorage.getItem("organix-theme") === "light"
-        ? "light"
-        : "dark";
-    } catch {
-      return "dark";
-    }
-  });
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [transactions, setTransactions] =
     useState<Transaction[]>([]);
   const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [modal, setModal] = useState<ModalType>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { openNavigation, theme, setTheme } = useWorkspace();
   const [widgetPanelOpen, setWidgetPanelOpen] = useState(false);
   const [widgets, setWidgets] = useState<WidgetSettings>(defaultWidgets);
 
@@ -226,15 +199,6 @@ export default function Dashboard() {
 
   const [budgetInput, setBudgetInput] = useState("0");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("organix-theme", theme);
-    } catch {
-      // Keep the selected theme during this session.
-    }
-  }, [theme]);
 
   useEffect(() => {
     document.title = "Dashboard | Organix AI";
@@ -314,7 +278,7 @@ export default function Dashboard() {
     .slice(0, 3);
 
   const overdueTasks = tasks
-    .filter((task) => !task.completed && task.dueDate < currentDate)
+    .filter((task) => !task.completed && !!task.dueDate && task.dueDate < currentDate)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
   const upcomingTasks = tasks
@@ -486,19 +450,11 @@ export default function Dashboard() {
     });
   }
 
-  const navigation = [
-    { label: "Dashboard", href: "#overview", icon: LayoutDashboard },
-    { label: "My Tasks", href: "#priorities", icon: ListTodo },
-    { label: "Finances", href: "#finances", icon: Wallet },
-    { label: "Deadlines", href: "#deadlines", icon: CalendarDays },
-    { label: "Activity", href: "#activity", icon: Activity },
-    { label: "Reports", href: "#weekly", icon: TrendingUp },
-  ];
-
   if (isLoading || loadError || !user || loadedMonth !== currentMonth) {
     return (
       <div className="organix-dashboard">
         <main className="dash-main" aria-busy={isLoading || loadedMonth !== currentMonth}>
+          <button type="button" className="dash-icon-button dash-menu-button" onClick={openNavigation} aria-label="Open navigation"><Menu size={21} /></button>
           <div className="dash-notice" role={loadError ? "alert" : "status"}>
             <span>{loadError || "Loading your workspace..."}</span>
             {loadError && (
@@ -521,70 +477,6 @@ export default function Dashboard() {
 
   return (
     <div className="organix-dashboard">
-      {/* SIDEBAR */}
-      <aside className={`dash-sidebar ${menuOpen ? "is-open" : ""}`}>
-        <div className="dash-sidebar-top">
-          <Brand />
-          <button
-            className="dash-mobile-close"
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            aria-label="Close menu"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="dash-workspace-label">WORKSPACE</div>
-
-        <nav className="dash-navigation" aria-label="Dashboard navigation">
-          {navigation.map(({ label, href, icon: Icon }, index) => (
-            <a
-              key={label}
-              href={href}
-              className={`dash-nav-link ${index === 0 ? "active" : ""}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              <Icon size={19} strokeWidth={1.9} />
-              <span>{label}</span>
-              {label === "Deadlines" && overdueTasks.length > 0 && (
-                <span className="dash-nav-count">{overdueTasks.length}</span>
-              )}
-            </a>
-          ))}
-        </nav>
-
-        <div className="dash-sidebar-bottom">
-          <div className="dash-sidebar-help">
-            <span className="dash-sidebar-help-icon">
-              <ShieldCheck size={19} />
-            </span>
-            <strong>Your personal workspace</strong>
-            <p>
-              Keep your plans, deadlines and finances organized.
-            </p>
-          </div>
-
-          <div className="dash-profile">
-            <div className="dash-profile-avatar">{initials}</div>
-            <div className="dash-profile-copy">
-              <strong>{user.full_name}</strong>
-              <small>{user.email}</small>
-            </div>
-            <MoreHorizontal size={18} />
-          </div>
-        </div>
-      </aside>
-
-      {menuOpen && (
-        <button
-          type="button"
-          className="dash-mobile-overlay"
-          onClick={() => setMenuOpen(false)}
-          aria-label="Close navigation"
-        />
-      )}
-
       {/* MAIN */}
       <div className="dash-content-area">
         <header className="dash-topbar">
@@ -592,7 +484,7 @@ export default function Dashboard() {
             <button
               type="button"
               className="dash-icon-button dash-menu-button"
-              onClick={() => setMenuOpen(true)}
+              onClick={openNavigation}
               aria-label="Open navigation"
             >
               <Menu size={21} />
