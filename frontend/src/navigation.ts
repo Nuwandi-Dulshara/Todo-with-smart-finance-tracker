@@ -335,7 +335,7 @@ export const navigation: NavigationSection[] = [
 
 export function findActiveSection(pathname: string): string | null {
   const path = pathname.replace(/\/+$/, "");
-  return navigation.find(section => section.children?.some(page => page.route === path))?.id ?? null;
+  return navigation.find(section => section.children?.some(page => page.route === path || path.startsWith(`${page.route}/`)))?.id ?? null;
 }
 
 export const navigationPages: NavigationPage[] = navigation.flatMap(section => section.children ?? [{ title: section.title, route: section.route!, module: section.module! }]);

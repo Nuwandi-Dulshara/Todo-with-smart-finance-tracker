@@ -2,7 +2,7 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query
 from pydantic import StrictBool
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +17,7 @@ from app.models import (
     MonthlyBudget,
     User,
 )
+from app.schemas import MAX_RECORD_ID
 from app.schemas.dashboard import (
     WIDGET_KEYS,
     BudgetResponse,
@@ -30,18 +31,24 @@ from app.schemas.dashboard import (
     TransactionResponse,
     WidgetKey,
 )
-from app.services.tasks import change_task, lock_owner
+from app.services.task_categories import category_values
+from app.services.tasks import change_task, lock_owner, record_history
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Database = Annotated[Session, Depends(get_db)]
 RequestKey = Annotated[UUID | None, Header(alias="Idempotency-Key")]
+# Integer record IDs in URLs; values outside the INTEGER range are rejected as 422.
+PathId = Annotated[int, Path(ge=1, le=MAX_RECORD_ID)]
 
 
 def create_once(
-    db: Session, model, user_id: UUID, values: dict, request_key: UUID | None
+    db: Session, model, user_id: int, values: dict, request_key: UUID | None
 ):
     """Replay a committed submission when a response was lost, scoped to its owner."""
+    if model is DashboardTask:
+        lock_owner(db, user_id)
+        values = category_values(db, user_id, values)
     key = request_key or uuid4()
     query = select(model).where(model.user_id == user_id, model.request_id == key)
     existing = db.scalar(query)
@@ -49,6 +56,19 @@ def create_once(
         record = model(user_id=user_id, request_id=key, **values)
         db.add(record)
         try:
+            db.flush()
+            if model is DashboardTask:
+                record_history(
+                    db,
+                    record,
+                    "created",
+                    "Task created",
+                    {
+                        "status": record.status,
+                        "priority": record.priority,
+                        "category": record.category,
+                    },
+                )
             db.commit()
             db.refresh(record)
             return record
@@ -66,7 +86,7 @@ def create_once(
     return existing
 
 
-def widget_settings(db: Session, user_id: UUID) -> dict[str, bool]:
+def widget_settings(db: Session, user_id: int) -> dict[str, bool]:
     result = dict.fromkeys(WIDGET_KEYS, True)
     rows = db.scalars(select(DashboardWidget).where(DashboardWidget.user_id == user_id))
     result.update({row.key: row.visible for row in rows})
@@ -104,7 +124,7 @@ def create_task(
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskResponse)
-def update_task(task_id: UUID, payload: TaskUpdate, user: CurrentUser, db: Database):
+def update_task(task_id: PathId, payload: TaskUpdate, user: CurrentUser, db: Database):
     lock_owner(db, user.id)
     task = db.scalar(
         select(DashboardTask).where(
@@ -113,7 +133,11 @@ def update_task(task_id: UUID, payload: TaskUpdate, user: CurrentUser, db: Datab
     )
     if task is None:
         raise HTTPException(404, "Task not found.")
-    change_task(task, {"status": "Done" if payload.completed else "To Do"})
+    change_task(
+        db,
+        task,
+        {"status": "Completed" if payload.completed else "To Do"},
+    )
     db.commit()
     db.refresh(task)
     return task

@@ -20,3 +20,12 @@ test("duplicate page names resolve to their own parent, including refresh URLs",
   assert.equal(findActiveSection("/dashboard"), null);
   assert.equal(findActiveSection("/unknown"), null);
 });
+
+test("category create and edit routes retain their sidebar section", () => {
+  assert.equal(findActiveSection("/task-management/task-categories/create"), "tasks");
+  assert.equal(findActiveSection("/task-management/task-categories/abc/edit"), "tasks");
+  assert.equal(findActiveSection("/task-management/task-categories-other"), null);
+  assert.equal(findActiveSection("/task-management/all-tasks/create"), "tasks");
+  assert.equal(findActiveSection("/task-management/all-tasks/1"), "tasks");
+  assert.equal(findActiveSection("/task-management/all-tasks/1/edit"), "tasks");
+});

@@ -1,3 +1,4 @@
+import { useTaskCategoryOptions } from "../../lib/useTaskCategoryOptions";
 import { useWorkspace } from "../../layouts/WorkspaceContext";
 
 import {
@@ -88,9 +89,10 @@ const isWithinLastDays = (value: string, days: number) => {
 };
 
 const priorityRank: Record<TaskPriority, number> = {
-  High: 0,
-  Medium: 1,
-  Low: 2,
+  Urgent: 0,
+  High: 1,
+  Medium: 2,
+  Low: 3,
 };
 
 const widgetLabels: { key: WidgetKey; label: string }[] = [
@@ -156,6 +158,7 @@ function PriorityBadge({ priority }: { priority: TaskPriority }) {
 ========================================================= */
 
 export default function Dashboard() {
+  const { categories, error: categoryError, retry: retryCategories } = useTaskCategoryOptions();
   const navigate = useNavigate();
   const [user, setUser] = useState<DashboardUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -381,7 +384,7 @@ export default function Dashboard() {
     }
   }
 
-  function toggleTask(id: string) {
+  function toggleTask(id: number) {
     const task = tasks.find((item) => item.id === id);
     if (!task) return;
     void save(async () => {
@@ -418,7 +421,7 @@ export default function Dashboard() {
         method: "POST", requestKey: transactionRequestKey.current,
         body: {
           ...transactionForm, amount,
-          taskId: transactionForm.type === "expense" && transactionForm.taskId ? transactionForm.taskId : null,
+          taskId: transactionForm.type === "expense" && transactionForm.taskId ? Number(transactionForm.taskId) : null,
         },
       });
       transactionRequestKey.current = null;
@@ -1317,6 +1320,7 @@ export default function Dashboard() {
 
             {modal === "task" && (
               <form className="dash-modal-form" aria-busy={isSaving} onSubmit={createTask}>
+                {categoryError && <p role="alert">Saved categories could not be loaded. <button type="button" onClick={retryCategories}>Try again</button></p>}
                 <label>
                   Task title
                   <input
@@ -1348,12 +1352,7 @@ export default function Dashboard() {
                         }))
                       }
                     >
-                      <option>Work</option>
-                      <option>Personal</option>
-                      <option>Finance</option>
-                      <option>Study</option>
-                      <option>Health</option>
-                      <option>Other</option>
+                      {categories.map(category => <option key={category}>{category}</option>)}
                     </select>
                   </label>
 

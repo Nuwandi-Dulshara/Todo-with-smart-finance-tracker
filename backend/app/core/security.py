@@ -1,5 +1,4 @@
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
 
 import jwt
 from pwdlib import PasswordHash
@@ -21,7 +20,7 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: UUID, remember_me: bool) -> str:
+def create_access_token(user_id: int, remember_me: bool) -> str:
     lifetime = (
         timedelta(days=settings.REMEMBER_ME_EXPIRE_DAYS)
         if remember_me

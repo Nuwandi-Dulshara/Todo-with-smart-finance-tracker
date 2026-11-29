@@ -13,7 +13,7 @@ import "./Auth.css";
 type Theme = "dark" | "light";
 type AuthEndpoint = "login" | "register";
 type AuthUser = {
-  id: string;
+  id: number;
   full_name: string;
   email: string;
 };
@@ -51,7 +51,7 @@ function getErrorDetail(payload: unknown): string | undefined {
 function isAuthUser(payload: unknown): payload is AuthUser {
   return (
     isRecord(payload) &&
-    typeof payload.id === "string" &&
+    typeof payload.id === "number" &&
     typeof payload.full_name === "string" &&
     typeof payload.email === "string"
   );

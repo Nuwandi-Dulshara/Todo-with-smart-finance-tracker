@@ -36,7 +36,7 @@ def register(client, email="owner@example.com"):
     [
         ("get", BASE, None),
         ("post", BASE + "/tasks", TASK),
-        ("patch", BASE + "/tasks/" + str(uuid4()), {"completed": True}),
+        ("patch", BASE + "/tasks/" + "999999", {"completed": True}),
         ("post", BASE + "/transactions", TRANSACTION),
         ("put", BASE + "/budget", {"month": "2026-11", "amount": 500}),
         ("patch", BASE + "/widgets", {"tasks": False}),
@@ -69,7 +69,9 @@ def test_tasks_transactions_budget_and_widgets_survive_reload(client):
     assert task["dueDate"] == "2026-11-22"
     assert task["completed"] is False
     assert task["createdAt"]
-    response = client.patch(BASE + "/tasks/" + task["id"], json={"completed": True})
+    response = client.patch(
+        BASE + "/tasks/" + str(task["id"]), json={"completed": True}
+    )
     assert response.status_code == 200
     assert response.json()["completed"] is True
     response = client.post(
@@ -125,7 +127,7 @@ def test_other_account_cannot_read_modify_or_link_owned_data(client):
     assert data["widgets"]["tasks"] is True
     assert (
         client.patch(
-            BASE + "/tasks/" + task["id"], json={"completed": True}
+            BASE + "/tasks/" + str(task["id"]), json={"completed": True}
         ).status_code
         == 404
     )
@@ -176,9 +178,7 @@ def test_invalid_settings_and_missing_task_are_rejected(client):
     register(client)
     assert client.post(BASE + "/tasks", json={**TASK, "title": " "}).status_code == 422
     assert (
-        client.patch(
-            BASE + "/tasks/" + str(uuid4()), json={"completed": True}
-        ).status_code
+        client.patch(BASE + "/tasks/999999", json={"completed": True}).status_code
         == 404
     )
     assert (
@@ -193,7 +193,7 @@ def test_invalid_settings_and_missing_task_are_rejected(client):
     assert (
         client.post(
             BASE + "/transactions",
-            json={**TRANSACTION, "type": "income", "taskId": str(uuid4())},
+            json={**TRANSACTION, "type": "income", "taskId": 999999},
         ).status_code
         == 422
     )

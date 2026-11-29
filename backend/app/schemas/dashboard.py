@@ -1,7 +1,6 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
-from uuid import UUID
 
 from pydantic import (
     BaseModel,
@@ -13,7 +12,7 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
-from app.schemas import UserResponse
+from app.schemas import RecordId, UserResponse
 
 Month = Annotated[str, Field(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")]
 Money = Annotated[
@@ -56,7 +55,7 @@ class DashboardModel(BaseModel):
 class TaskCreate(DashboardModel):
     title: str = Field(min_length=1, max_length=120)
     category: str = Field(min_length=1, max_length=60)
-    priority: Literal["High", "Medium", "Low"]
+    priority: Literal["Low", "Medium", "High", "Urgent"]
     due_date: date
 
 
@@ -65,7 +64,7 @@ class TaskUpdate(DashboardModel):
 
 
 class Timestamped(DashboardModel):
-    id: UUID
+    id: int
     created_at: datetime
 
     @field_serializer("created_at")
@@ -93,7 +92,7 @@ class TransactionCreate(DashboardModel):
     type: Literal["income", "expense"]
     category: str = Field(min_length=1, max_length=60)
     date: date
-    task_id: UUID | None = None
+    task_id: RecordId | None = None
 
     @model_validator(mode="after")
     def validate_task_link(self):
