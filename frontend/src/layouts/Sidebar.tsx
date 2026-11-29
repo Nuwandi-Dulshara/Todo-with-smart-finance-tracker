@@ -65,7 +65,7 @@ export default function Sidebar({ user, collapsed, setCollapsed, mobileOpen, clo
               setExpanded(open ? null : section.id);
             }}><Icon size={20} /><span>{section.title}</span><ChevronDown size={16} className={`workspace-chevron ${open ? "rotated" : ""}`} /></button>
             <div id={`submenu-${section.id}`} className={`workspace-submenu ${open ? "expanded" : ""}`} inert={!open}>
-              <div>{section.children.map(page => <NavLink key={page.route} to={page.route} end onClick={closeMobile} className={({ isActive }) => `workspace-submenu-link ${isActive ? "active" : ""}`}>{page.title}</NavLink>)}</div>
+              <div>{section.children.map(page => <NavLink key={page.route} to={page.route} end={page.route !== "/task-management/task-categories"} onClick={closeMobile} className={({ isActive }) => `workspace-submenu-link ${isActive ? "active" : ""}`}>{page.title}</NavLink>)}</div>
             </div>
           </div>;
         })}

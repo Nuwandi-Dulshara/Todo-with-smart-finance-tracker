@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
+from app.api.task_categories import router as task_categories_router
 from app.api.tasks import router as tasks_router
 from app.core.config import settings
 
@@ -37,6 +38,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(dashboard_router)
 app.include_router(tasks_router)
+app.include_router(task_categories_router)
 
 
 @app.exception_handler(SQLAlchemyError)

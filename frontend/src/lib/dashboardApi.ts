@@ -1,7 +1,7 @@
-export type TaskPriority = "High" | "Medium" | "Low";
+export type TaskPriority = "Urgent" | "High" | "Medium" | "Low";
 export type TransactionType = "income" | "expense";
 export type Task = {
-  id: string;
+  id: number;
   title: string;
   category: string;
   priority: TaskPriority;
@@ -10,18 +10,18 @@ export type Task = {
   createdAt: string;
 };
 export type Transaction = {
-  id: string;
+  id: number;
   title: string;
   amount: number;
   type: TransactionType;
   category: string;
   date: string;
-  taskId?: string | null;
+  taskId?: number | null;
   createdAt: string;
 };
 export type WidgetKey = "tasks" | "finances" | "priorities" | "transactions" | "deadlines" | "activity" | "insights" | "weekly" | "linked";
 export type WidgetSettings = Record<WidgetKey, boolean>;
-export type DashboardUser = { id: string; full_name: string; email: string };
+export type DashboardUser = { id: number; full_name: string; email: string };
 export type DashboardData = {
   user: DashboardUser;
   tasks: Task[];

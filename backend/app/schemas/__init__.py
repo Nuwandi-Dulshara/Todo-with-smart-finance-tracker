@@ -1,7 +1,11 @@
 import re
-from uuid import UUID
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+# Records use auto-incrementing PostgreSQL INTEGER keys.
+MAX_RECORD_ID = 2_147_483_647
+RecordId = Annotated[int, Field(ge=1, le=MAX_RECORD_ID)]
 
 
 class RegisterRequest(BaseModel):
@@ -40,6 +44,6 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: UUID
+    id: int
     full_name: str
     email: EmailStr

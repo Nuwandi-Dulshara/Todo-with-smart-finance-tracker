@@ -1,5 +1,4 @@
 from datetime import timedelta
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
@@ -15,7 +14,7 @@ from app.core.security import (
 )
 from app.db.database import get_db
 from app.models import User
-from app.schemas import LoginRequest, RegisterRequest, UserResponse
+from app.schemas import MAX_RECORD_ID, LoginRequest, RegisterRequest, UserResponse
 
 ACCESS_TOKEN_COOKIE = "organix_access_token"
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
@@ -55,12 +54,18 @@ def get_current_user(
         )
 
     try:
-        user_id = UUID(subject)
+        user_id = int(subject)
     except ValueError:
+        # Includes tokens issued before records moved to integer IDs.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication is required.",
         ) from None
+    if not 1 <= user_id <= MAX_RECORD_ID:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication is required.",
+        )
 
     user = db.get(User, user_id)
     if user is None:

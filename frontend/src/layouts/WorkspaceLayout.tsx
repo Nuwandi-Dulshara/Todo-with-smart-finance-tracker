@@ -42,9 +42,17 @@ export default function WorkspaceLayout() {
     update(); media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, [closeMobile]);
-  const page = navigationPages.find(item => item.route === pathname.replace(/\/+$/, ""));
-  const hasHeader = pathname.replace(/\/+$/, "") === "/dashboard" || /^\/task-management\/(all-tasks|archived-tasks|deleted-tasks)\/?$/.test(pathname);
-  useEffect(() => { document.title = `${page?.title ?? "Workspace"} | Organix AI`; }, [page?.title]);
+  const cleanPath = pathname.replace(/\/+$/, "");
+  const page = navigationPages.find(item => item.route === cleanPath || pathname.startsWith(`${item.route}/`));
+  const hasHeader = cleanPath === "/dashboard";
+  const pageTitle = cleanPath === "/task-management/all-tasks" ? "My Tasks"
+    : cleanPath === "/task-management/all-tasks/create" ? "Create Task"
+    : /^\/task-management\/all-tasks\/[^/]+\/edit$/.test(cleanPath) ? "Update Task"
+    : /^\/task-management\/all-tasks\/[^/]+$/.test(cleanPath) ? "Task Details"
+    : cleanPath.endsWith("/task-categories/create") ? "Add Task Category"
+    : /\/task-categories\/[^/]+\/edit$/.test(cleanPath) ? "Update Task Category"
+    : page?.title ?? "Workspace";
+  useEffect(() => { document.title = `${pageTitle} | Organix AI`; }, [pageTitle]);
   const ready = session?.path === pathname && !error;
   return <WorkspaceContext.Provider value={{ openNavigation: () => setMobileOpen(true), theme, setTheme }}>
     <div className={`organix-dashboard workspace-layout ${collapsed ? "sidebar-collapsed" : ""}`}>
