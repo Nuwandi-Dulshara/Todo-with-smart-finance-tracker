@@ -14,12 +14,12 @@ import {
 } from "../all-tasks/taskApi";
 
 export const RECURRING_PATH = "/task-management/recurring-tasks";
-export const RECURRING_API = "/recurring-tasks";
+const RECURRING_API = "/recurring-tasks";
 
 export type RecurrenceType = "Daily" | "Weekly" | "Monthly" | "Yearly" | "Custom";
 export type RepeatUnit = "days" | "weeks" | "months" | "years";
 export type EndType = "never" | "on_date" | "after_count";
-export type RecurringStatus = "Active" | "Paused" | "Completed" | "Stopped";
+type RecurringStatus = "Active" | "Paused" | "Completed" | "Stopped";
 
 export const RECURRENCE_TYPES: RecurrenceType[] = [
   "Daily",

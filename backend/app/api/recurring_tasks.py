@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -344,7 +344,7 @@ def update_recurring(
         db.refresh(rule)
         return _serialize_rule(db, rule, include_tasks=True)
 
-    # This and future occurrences: update rule + uncompleted generated tasks, preserve completed ones!
+    # Update rule and uncompleted occurrences while preserving completed tasks
     unit, interval = effective_unit_and_interval(
         payload.recurrence_type, payload.repeat_interval, payload.repeat_unit
     )
@@ -519,11 +519,9 @@ def resume_recurring(
     today_local = datetime.now(zone).date()
     floor = today_local
     if rule.last_generated_date and rule.last_generated_date >= floor:
-        from datetime import timedelta
-
         floor = rule.last_generated_date + timedelta(days=1)
 
-    # Recalculate next occurrence >= today so missed past dates are NOT generated on resume!
+    # Recalculate next occurrence >= today so missed past dates are not generated on resume
     recalculated = compute_first_occurrence(
         rule.start_date,
         rule.recurrence_type,
@@ -621,7 +619,7 @@ def delete_or_stop_recurring(
         db.commit()
         return {"message": "Selected occurrence moved to Deleted Tasks."}
 
-    # Stop recurrence and remove uncompleted occurrences while preserving completed ones!
+    # Stop recurrence and remove uncompleted occurrences while preserving completed tasks
     uncompleted = db.scalars(
         select(DashboardTask)
         .options(*task_query_options())

@@ -47,7 +47,18 @@ export class DashboardApiError extends Error {
   }
 }
 
-export type RequestOptions = { method?: string; body?: unknown; signal?: AbortSignal; requestKey?: string };
+type RequestOptions = { method?: string; body?: unknown; signal?: AbortSignal; requestKey?: string };
+
+export function formatApiErrorDetail(body: unknown, fallback: string): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item: { msg?: string }) => item.msg || "Invalid value")
+      .join(" ");
+  }
+  return fallback;
+}
 
 export function dashboardRequest<T>(path = "", options: RequestOptions = {}): Promise<T> {
   return apiRequest<T>(`/dashboard${path}`, options);
@@ -78,11 +89,10 @@ export async function apiRequest<T>(
       throw new DashboardApiError("The server returned an invalid response. Please try again.", response.status);
     });
     if (!response.ok) {
-      const detail = body?.detail;
-      const message = typeof detail === "string" ? detail : Array.isArray(detail)
-        ? detail.map((item: { msg?: string }) => item.msg || "Invalid value").join(" ")
-        : "Unable to save or load your workspace. Please try again.";
-      throw new DashboardApiError(message, response.status);
+      throw new DashboardApiError(
+        formatApiErrorDetail(body, "Unable to save or load your workspace. Please try again."),
+        response.status,
+      );
     }
     return body as T;
   } catch (error) {
