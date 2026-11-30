@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Component, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Menu, Moon, Sun } from "lucide-react";
 import { apiRequest, DashboardApiError, type DashboardUser } from "../lib/dashboardApi";
@@ -7,6 +7,46 @@ import { WorkspaceContext } from "./WorkspaceContext";
 import Sidebar from "./Sidebar";
 import "../pages/Dashboard.css";
 import "./WorkspaceLayout.css";
+
+class WorkspaceErrorBoundary extends Component<
+  { resetKey: string; children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Workspace render error:", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div role="alert" style={{ padding: "24px" }}>
+          <h2>Unable to display this page</h2>
+          <p>{this.state.error.message}</p>
+          <button
+            type="button"
+            className="dash-button dash-button-primary"
+            onClick={() => window.location.reload()}
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function WorkspaceLayout() {
   const { pathname } = useLocation();
@@ -51,6 +91,17 @@ export default function WorkspaceLayout() {
     : /^\/task-management\/all-tasks\/[^/]+$/.test(cleanPath) ? "Task Details"
     : cleanPath.endsWith("/task-categories/create") ? "Add Task Category"
     : /\/task-categories\/[^/]+\/edit$/.test(cleanPath) ? "Update Task Category"
+    : cleanPath === "/task-management/today-upcoming" ? "Today and Upcoming"
+    : cleanPath === "/task-management/recurring-tasks/create" ? "Add Recurring Task"
+    : /^\/task-management\/recurring-tasks\/[^/]+\/edit$/.test(cleanPath) ? "Update Recurring Task"
+    : /^\/task-management\/recurring-tasks\/[^/]+$/.test(cleanPath) ? "Recurring Task Details"
+    : cleanPath === "/task-management/time-tracking/create" ? "Add Time Entry"
+    : /^\/task-management\/time-tracking\/[^/]+\/edit$/.test(cleanPath) ? "Update Time Entry"
+    : /^\/task-management\/time-tracking\/[^/]+$/.test(cleanPath) ? "Time Entry Details"
+    : cleanPath === "/task-management/archived-tasks" || cleanPath === "/task-management/achieved-tasks" ? "Achieved Tasks"
+    : /^\/task-management\/(archived-tasks|achieved-tasks)\/[^/]+$/.test(cleanPath) ? "Achieved Task Details"
+    : /^\/task-management\/deleted-tasks\/[^/]+$/.test(cleanPath) ? "Deleted Task Details"
+    : /^\/task-management\/task-history\/[^/]+$/.test(cleanPath) ? "Activity Details"
     : page?.title ?? "Workspace";
   useEffect(() => { document.title = `${pageTitle} | Organix AI`; }, [pageTitle]);
   const ready = session?.path === pathname && !error;
@@ -62,7 +113,7 @@ export default function WorkspaceLayout() {
           <div className="dash-topbar-left"><button className="dash-icon-button dash-menu-button" disabled={!session} onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-controls="workspace-sidebar" aria-expanded={mobileOpen}><Menu size={21} /></button><span className="dash-breadcrumb">Workspace</span></div>
           <button className="dash-icon-button" onClick={() => setTheme(value => value === "dark" ? "light" : "dark")} aria-label="Toggle color theme">{theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}</button>
         </header>}
-        {!ready ? <main className="dash-main" aria-busy={!error}><p role={error ? "alert" : "status"}>{error || "Loading your workspace..."}</p>{error && <button className="dash-button" onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</button>}</main> : hasHeader ? <Outlet /> : <main className="dash-main workspace-placeholder"><Outlet /></main>}
+        {!ready ? <main className="dash-main" aria-busy={!error}><p role={error ? "alert" : "status"}>{error || "Loading your workspace..."}</p>{error && <button className="dash-button" onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</button>}</main> : hasHeader ? <WorkspaceErrorBoundary resetKey={pathname}><Outlet /></WorkspaceErrorBoundary> : <main className="dash-main workspace-placeholder"><WorkspaceErrorBoundary resetKey={pathname}><Outlet /></WorkspaceErrorBoundary></main>}
       </div>
     </div>
   </WorkspaceContext.Provider>;

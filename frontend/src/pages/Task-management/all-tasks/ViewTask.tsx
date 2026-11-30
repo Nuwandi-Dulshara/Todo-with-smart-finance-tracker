@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { DashboardApiError } from "../../../lib/dashboardApi";
+import TaskActivityTimeline from "../task-history/TaskActivityTimeline";
 import { PriorityBadge, StatusBadge } from "./TaskBadges";
 import {
   buildDuplicateDraft,
@@ -488,6 +489,8 @@ export default function ViewTask() {
           </div>
         </div>
       </div>
+
+      <TaskActivityTimeline activities={task.history} />
     </section>
   );
 }

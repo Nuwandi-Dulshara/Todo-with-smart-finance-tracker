@@ -4,6 +4,17 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react-router-dom",
+      "lucide-react",
+      "recharts",
+      "sweetalert2",
+    ],
+  },
   server: {
     proxy: {
       "/api": {

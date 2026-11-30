@@ -124,4 +124,3 @@ def test_0007_migration_moves_legacy_json_to_relational_tables_and_downgrades():
 
         tables_after = set(sa.inspect(connection).get_table_names())
         assert not {"task_subtasks", "task_notes", "task_history"} & tables_after
-

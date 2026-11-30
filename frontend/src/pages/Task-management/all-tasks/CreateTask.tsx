@@ -7,19 +7,30 @@ import {
   TASKS_PATH,
   taskApi,
 } from "./taskApi";
-import { parseRecordId, type TaskFormValues } from "./taskValidation";
+import {
+  parseRecordId,
+  TASK_STATUSES,
+  type TaskFormValues,
+  type TaskStatus,
+} from "./taskValidation";
 import TaskForm from "./TaskForm";
 import "./AllTasks.css";
 
 type LocationDuplicateState = {
   duplicateFrom?: TaskFormValues;
+  defaultStatus?: TaskStatus;
 } | null;
 
 export default function CreateTask() {
   const location = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const stateDraft = (location.state as LocationDuplicateState)?.duplicateFrom;
+  const navState = location.state as LocationDuplicateState;
+  const stateDraft = navState?.duplicateFrom;
+  const defaultStatus: TaskStatus =
+    navState?.defaultStatus && TASK_STATUSES.includes(navState.defaultStatus)
+      ? navState.defaultStatus
+      : "To Do";
   const queryDupRaw = params.get("duplicate") ?? "";
   const queryDupId = queryDupRaw ? parseRecordId(queryDupRaw) : null;
   const [retry, setRetry] = useState(0);
@@ -120,6 +131,6 @@ export default function CreateTask() {
     );
   }
 
-  return <TaskForm mode="create" initialValues={emptyTaskFormValues()} />;
+  return <TaskForm mode="create" initialValues={emptyTaskFormValues("", defaultStatus)} />;
 }
 
