@@ -5,8 +5,88 @@ import { apiRequest, DashboardApiError, type DashboardUser } from "../lib/dashbo
 import { navigationPages } from "../navigation";
 import { WorkspaceContext } from "./WorkspaceContext";
 import Sidebar from "./Sidebar";
+import NotificationBell from "../components/NotificationBell";
 import "../pages/Dashboard.css";
 import "./WorkspaceLayout.css";
+
+const EXACT_PAGE_TITLES: Record<string, string> = {
+  "/task-management/all-tasks": "My Tasks",
+  "/task-management/all-tasks/create": "Create Task",
+  "/task-management/today-upcoming": "Today and Upcoming",
+  "/task-management/recurring-tasks/create": "Add Recurring Task",
+  "/task-management/time-tracking/create": "Add Time Entry",
+  "/task-management/archived-tasks": "Achieved Tasks",
+  "/task-management/achieved-tasks": "Achieved Tasks",
+  "/finance/currency-management/create": "Add Currency",
+  "/finance/transaction-categories/create": "Add Transaction Category",
+  "/finance/accounts-payment-methods/accounts/create": "Create Account",
+  "/finance/accounts-payment-methods/payment-methods/create": "Add Payment Method",
+  "/finance/accounts-payment-methods/transfers/create": "Transfer Funds",
+  "/finance/all-transactions/create": "Add Transaction",
+  "/finance/income-management/create": "Add Income",
+  "/finance/expense-management/create": "Add Expense",
+  "/finance/budget-management/create": "Create Budget",
+  "/finance/recurring-transactions/create": "Add Recurring Transaction",
+  "/finance/bills-upcoming": "Bills & Upcoming Transactions",
+  "/finance/bills-upcoming-transactions": "Bills & Upcoming Transactions",
+  "/finance/archived-transactions": "Achieved Transactions",
+  "/finance/achieved-transactions": "Achieved Transactions",
+  "/finance/financial-reports/generate": "Generate Financial Report",
+  "/calendar/calendar/events/create": "Add Event",
+  "/calendar/today-upcoming": "Today and Upcoming",
+  "/calendar/today-and-upcoming": "Today and Upcoming",
+  "/calendar/reminders-schedules": "Reminders and Schedules",
+  "/calendar/reminders-and-schedules": "Reminders and Schedules",
+};
+
+const PATTERN_PAGE_TITLES: Array<[RegExp, string]> = [
+  [/^\/task-management\/all-tasks\/[^/]+\/edit$/, "Update Task"],
+  [/^\/task-management\/all-tasks\/[^/]+$/, "Task Details"],
+  [/\/task-categories\/create$/, "Add Task Category"],
+  [/\/task-categories\/[^/]+\/edit$/, "Update Task Category"],
+  [/^\/task-management\/recurring-tasks\/[^/]+\/edit$/, "Update Recurring Task"],
+  [/^\/task-management\/recurring-tasks\/[^/]+$/, "Recurring Task Details"],
+  [/^\/task-management\/time-tracking\/[^/]+\/edit$/, "Update Time Entry"],
+  [/^\/task-management\/time-tracking\/[^/]+$/, "Time Entry Details"],
+  [/^\/task-management\/(archived-tasks|achieved-tasks)\/[^/]+$/, "Achieved Task Details"],
+  [/^\/task-management\/deleted-tasks\/[^/]+$/, "Deleted Task Details"],
+  [/^\/task-management\/task-history\/[^/]+$/, "Activity Details"],
+  [/^\/finance\/currency-management\/[^/]+\/edit$/, "Update Currency"],
+  [/^\/finance\/transaction-categories\/[^/]+\/edit$/, "Update Transaction Category"],
+  [/^\/finance\/accounts-payment-methods\/accounts\/[^/]+\/edit$/, "Update Account"],
+  [/^\/finance\/accounts-payment-methods\/accounts\/[^/]+$/, "Account Details"],
+  [/^\/finance\/accounts-payment-methods\/payment-methods\/[^/]+\/edit$/, "Update Payment Method"],
+  [/^\/finance\/all-transactions\/[^/]+\/edit$/, "Update Transaction"],
+  [/^\/finance\/all-transactions\/[^/]+$/, "Transaction Details"],
+  [/^\/finance\/income-management\/[^/]+\/edit$/, "Update Income"],
+  [/^\/finance\/income-management\/[^/]+$/, "Income Details"],
+  [/^\/finance\/expense-management\/[^/]+\/edit$/, "Update Expense"],
+  [/^\/finance\/expense-management\/[^/]+$/, "Expense Details"],
+  [/^\/finance\/budget-management\/[^/]+\/edit$/, "Update Budget"],
+  [/^\/finance\/budget-management\/[^/]+$/, "Budget Details"],
+  [/^\/finance\/recurring-transactions\/[^/]+\/edit$/, "Update Recurring Transaction"],
+  [/^\/finance\/recurring-transactions\/[^/]+$/, "Recurring Transaction Details"],
+  [/^\/finance\/(bills-upcoming|bills-upcoming-transactions)\/create$/, "Add Bill"],
+  [/^\/finance\/(bills-upcoming|bills-upcoming-transactions)\/[^/]+\/edit$/, "Update Bill"],
+  [/^\/finance\/(bills-upcoming|bills-upcoming-transactions)\/[^/]+$/, "Bill Details"],
+  [/^\/finance\/(archived-transactions|achieved-transactions)\/[^/]+$/, "Achieved Transaction Details"],
+  [/^\/finance\/deleted-transactions\/[^/]+$/, "Deleted Transaction Details"],
+  [/^\/finance\/transaction-history\/[^/]+$/, "Transaction Activity Details"],
+  [/^\/finance\/financial-reports\/[^/]+$/, "Saved Financial Report"],
+  [/^\/calendar\/calendar\/events\/[^/]+\/edit$/, "Update Event"],
+  [/^\/calendar\/calendar\/events\/[^/]+$/, "Event Details"],
+  [/^\/calendar\/(reminders-schedules|reminders-and-schedules)\/create$/, "Add Reminder"],
+  [/^\/calendar\/(reminders-schedules|reminders-and-schedules)\/[^/]+\/edit$/, "Update Reminder"],
+  [/^\/calendar\/(reminders-schedules|reminders-and-schedules)\/[^/]+$/, "Reminder Details"],
+];
+
+function resolvePageTitle(cleanPath: string, fallback?: string): string {
+  if (cleanPath in EXACT_PAGE_TITLES) return EXACT_PAGE_TITLES[cleanPath];
+  for (const [pattern, title] of PATTERN_PAGE_TITLES) {
+    if (pattern.test(cleanPath)) return title;
+  }
+  return fallback ?? "Workspace";
+}
 
 class WorkspaceErrorBoundary extends Component<
   { resetKey: string; children: ReactNode },
@@ -58,98 +138,134 @@ export default function WorkspaceLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try { return localStorage.getItem("organix-theme") === "light" ? "light" : "dark"; }
-    catch { return "dark"; }
+    try {
+      return localStorage.getItem("organix-theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
   });
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem("organix-theme", theme); } catch { /* optional storage */ }
+    try {
+      localStorage.setItem("organix-theme", theme);
+    } catch {
+      /* optional storage */
+    }
   }, [theme]);
+
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest<DashboardUser>("/auth/me", { signal: controller.signal }).then(user => {
-      if (!controller.signal.aborted) { setSession({ path: pathname, user }); setError(""); }
-    }).catch((reason: unknown) => {
-      if (controller.signal.aborted) return;
-      if (reason instanceof DashboardApiError && reason.status === 401) navigate("/login", { replace: true });
-      else setError(reason instanceof Error ? reason.message : "Unable to load your account.");
-    });
+    apiRequest<DashboardUser>("/auth/me", { signal: controller.signal })
+      .then((user) => {
+        if (!controller.signal.aborted) {
+          setSession({ path: pathname, user });
+          setError("");
+        }
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        if (reason instanceof DashboardApiError && reason.status === 401) {
+          navigate("/login", { replace: true });
+        } else {
+          setError(reason instanceof Error ? reason.message : "Unable to load your account.");
+        }
+      });
     return () => controller.abort();
   }, [pathname, retry, navigate]);
+
   useEffect(() => {
     const media = window.matchMedia("(max-width: 850px)");
-    const update = () => { closeMobile(); if (media.matches) setCollapsed(false); };
-    update(); media.addEventListener("change", update);
+    const update = () => {
+      closeMobile();
+      if (media.matches) setCollapsed(false);
+    };
+    update();
+    media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, [closeMobile]);
+
   const cleanPath = pathname.replace(/\/+$/, "");
-  const page = navigationPages.find(item => item.route === cleanPath || pathname.startsWith(`${item.route}/`));
+  const page = navigationPages.find(
+    (item) => item.route === cleanPath || pathname.startsWith(`${item.route}/`),
+  );
   const hasHeader = cleanPath === "/dashboard";
-  const pageTitle = cleanPath === "/task-management/all-tasks" ? "My Tasks"
-    : cleanPath === "/task-management/all-tasks/create" ? "Create Task"
-    : /^\/task-management\/all-tasks\/[^/]+\/edit$/.test(cleanPath) ? "Update Task"
-    : /^\/task-management\/all-tasks\/[^/]+$/.test(cleanPath) ? "Task Details"
-    : cleanPath.endsWith("/task-categories/create") ? "Add Task Category"
-    : /\/task-categories\/[^/]+\/edit$/.test(cleanPath) ? "Update Task Category"
-    : cleanPath === "/task-management/today-upcoming" ? "Today and Upcoming"
-    : cleanPath === "/task-management/recurring-tasks/create" ? "Add Recurring Task"
-    : /^\/task-management\/recurring-tasks\/[^/]+\/edit$/.test(cleanPath) ? "Update Recurring Task"
-    : /^\/task-management\/recurring-tasks\/[^/]+$/.test(cleanPath) ? "Recurring Task Details"
-    : cleanPath === "/task-management/time-tracking/create" ? "Add Time Entry"
-    : /^\/task-management\/time-tracking\/[^/]+\/edit$/.test(cleanPath) ? "Update Time Entry"
-    : /^\/task-management\/time-tracking\/[^/]+$/.test(cleanPath) ? "Time Entry Details"
-    : cleanPath === "/task-management/archived-tasks" || cleanPath === "/task-management/achieved-tasks" ? "Achieved Tasks"
-    : /^\/task-management\/(archived-tasks|achieved-tasks)\/[^/]+$/.test(cleanPath) ? "Achieved Task Details"
-    : /^\/task-management\/deleted-tasks\/[^/]+$/.test(cleanPath) ? "Deleted Task Details"
-    : /^\/task-management\/task-history\/[^/]+$/.test(cleanPath) ? "Activity Details"
-    : cleanPath === "/finance/currency-management/create" ? "Add Currency"
-    : /^\/finance\/currency-management\/[^/]+\/edit$/.test(cleanPath) ? "Update Currency"
-    : cleanPath === "/finance/transaction-categories/create" ? "Add Transaction Category"
-    : /^\/finance\/transaction-categories\/[^/]+\/edit$/.test(cleanPath) ? "Update Transaction Category"
-    : cleanPath === "/finance/accounts-payment-methods/accounts/create" ? "Create Account"
-    : /^\/finance\/accounts-payment-methods\/accounts\/[^/]+\/edit$/.test(cleanPath) ? "Update Account"
-    : /^\/finance\/accounts-payment-methods\/accounts\/[^/]+$/.test(cleanPath) ? "Account Details"
-    : cleanPath === "/finance/accounts-payment-methods/payment-methods/create" ? "Add Payment Method"
-    : /^\/finance\/accounts-payment-methods\/payment-methods\/[^/]+\/edit$/.test(cleanPath) ? "Update Payment Method"
-    : cleanPath === "/finance/accounts-payment-methods/transfers/create" ? "Transfer Funds"
-    : cleanPath === "/finance/all-transactions/create" ? "Add Transaction"
-    : /^\/finance\/all-transactions\/[^/]+\/edit$/.test(cleanPath) ? "Update Transaction"
-    : /^\/finance\/all-transactions\/[^/]+$/.test(cleanPath) ? "Transaction Details"
-    : cleanPath === "/finance/income-management/create" ? "Add Income"
-    : /^\/finance\/income-management\/[^/]+\/edit$/.test(cleanPath) ? "Update Income"
-    : /^\/finance\/income-management\/[^/]+$/.test(cleanPath) ? "Income Details"
-    : cleanPath === "/finance/expense-management/create" ? "Add Expense"
-    : /^\/finance\/expense-management\/[^/]+\/edit$/.test(cleanPath) ? "Update Expense"
-    : /^\/finance\/expense-management\/[^/]+$/.test(cleanPath) ? "Expense Details"
-    : cleanPath === "/finance/budget-management/create" ? "Create Budget"
-    : /^\/finance\/budget-management\/[^/]+\/edit$/.test(cleanPath) ? "Update Budget"
-    : /^\/finance\/budget-management\/[^/]+$/.test(cleanPath) ? "Budget Details"
-    : cleanPath === "/finance/recurring-transactions/create" ? "Add Recurring Transaction"
-    : /^\/finance\/recurring-transactions\/[^/]+\/edit$/.test(cleanPath) ? "Update Recurring Transaction"
-    : /^\/finance\/recurring-transactions\/[^/]+$/.test(cleanPath) ? "Recurring Transaction Details"
-    : cleanPath === "/finance/bills-upcoming" || cleanPath === "/finance/bills-upcoming-transactions" ? "Bills & Upcoming Transactions"
-    : /^\/finance\/(bills-upcoming|bills-upcoming-transactions)\/create$/.test(cleanPath) ? "Add Bill"
-    : /^\/finance\/(bills-upcoming|bills-upcoming-transactions)\/[^/]+\/edit$/.test(cleanPath) ? "Update Bill"
-    : /^\/finance\/(bills-upcoming|bills-upcoming-transactions)\/[^/]+$/.test(cleanPath) ? "Bill Details"
-    : cleanPath === "/finance/archived-transactions" || cleanPath === "/finance/achieved-transactions" ? "Achieved Transactions"
-    : /^\/finance\/(archived-transactions|achieved-transactions)\/[^/]+$/.test(cleanPath) ? "Achieved Transaction Details"
-    : /^\/finance\/deleted-transactions\/[^/]+$/.test(cleanPath) ? "Deleted Transaction Details"
-    : /^\/finance\/transaction-history\/[^/]+$/.test(cleanPath) ? "Transaction Activity Details"
-    : cleanPath === "/finance/financial-reports/generate" ? "Generate Financial Report"
-    : /^\/finance\/financial-reports\/[^/]+$/.test(cleanPath) ? "Saved Financial Report"
-    : page?.title ?? "Workspace";
-  useEffect(() => { document.title = `${pageTitle} | Organix AI`; }, [pageTitle]);
+  const pageTitle = resolvePageTitle(cleanPath, page?.title);
+
+  useEffect(() => {
+    document.title = `${pageTitle} | Organix AI`;
+  }, [pageTitle]);
+
   const ready = session?.path === pathname && !error;
-  return <WorkspaceContext.Provider value={{ openNavigation: () => setMobileOpen(true), theme, setTheme }}>
-    <div className={`organix-dashboard workspace-layout ${collapsed ? "sidebar-collapsed" : ""}`}>
-      {session && <Sidebar user={session.user} collapsed={collapsed} setCollapsed={setCollapsed} mobileOpen={mobileOpen} closeMobile={closeMobile} />}
-      <div className="workspace-content" inert={mobileOpen}>
-        {(!hasHeader || !ready) && <header className="dash-topbar">
-          <div className="dash-topbar-left"><button className="dash-icon-button dash-menu-button" disabled={!session} onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-controls="workspace-sidebar" aria-expanded={mobileOpen}><Menu size={21} /></button><span className="dash-breadcrumb">Workspace</span></div>
-          <button className="dash-icon-button" onClick={() => setTheme(value => value === "dark" ? "light" : "dark")} aria-label="Toggle color theme">{theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}</button>
-        </header>}
-        {!ready ? <main className="dash-main" aria-busy={!error}><p role={error ? "alert" : "status"}>{error || "Loading your workspace..."}</p>{error && <button className="dash-button" onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</button>}</main> : hasHeader ? <WorkspaceErrorBoundary resetKey={pathname}><Outlet /></WorkspaceErrorBoundary> : <main className="dash-main workspace-placeholder"><WorkspaceErrorBoundary resetKey={pathname}><Outlet /></WorkspaceErrorBoundary></main>}
+
+  return (
+    <WorkspaceContext.Provider value={{ openNavigation: () => setMobileOpen(true), theme, setTheme }}>
+      <div className={`organix-dashboard workspace-layout ${collapsed ? "sidebar-collapsed" : ""}`}>
+        {session && (
+          <Sidebar
+            user={session.user}
+            collapsed={collapsed}
+            setCollapsed={setCollapsed}
+            mobileOpen={mobileOpen}
+            closeMobile={closeMobile}
+          />
+        )}
+        <div className="workspace-content" inert={mobileOpen}>
+          {(!hasHeader || !ready) && (
+            <header className="dash-topbar">
+              <div className="dash-topbar-left">
+                <button
+                  className="dash-icon-button dash-menu-button"
+                  disabled={!session}
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Open navigation"
+                  aria-controls="workspace-sidebar"
+                  aria-expanded={mobileOpen}
+                >
+                  <Menu size={21} />
+                </button>
+                <span className="dash-breadcrumb">Workspace</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                {session && <NotificationBell />}
+                <button
+                  className="dash-icon-button"
+                  onClick={() => setTheme((value) => (value === "dark" ? "light" : "dark"))}
+                  aria-label="Toggle color theme"
+                >
+                  {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+                </button>
+              </div>
+            </header>
+          )}
+          {!ready ? (
+            <main className="dash-main" aria-busy={!error}>
+              <p role={error ? "alert" : "status"}>{error || "Loading your workspace..."}</p>
+              {error && (
+                <button
+                  className="dash-button"
+                  onClick={() => {
+                    setError("");
+                    setRetry((value) => value + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+            </main>
+          ) : hasHeader ? (
+            <WorkspaceErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </WorkspaceErrorBoundary>
+          ) : (
+            <main className="dash-main workspace-placeholder">
+              <WorkspaceErrorBoundary resetKey={pathname}>
+                <Outlet />
+              </WorkspaceErrorBoundary>
+            </main>
+          )}
+        </div>
       </div>
-    </div>
-  </WorkspaceContext.Provider>;
+    </WorkspaceContext.Provider>
+  );
 }

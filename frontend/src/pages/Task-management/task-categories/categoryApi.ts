@@ -2,7 +2,7 @@ import { apiRequest } from "../../../lib/dashboardApi";
 import type { CategoryValues } from "./categoryValidation";
 
 export const CATEGORY_PATH = "/task-management/task-categories";
-export const CATEGORY_API = "/task-categories";
+const CATEGORY_API = "/task-categories";
 export type TaskCategory = CategoryValues & { id: number; createdAt: string };
 export type CategoryList = { items: TaskCategory[]; total: number; page: number; pageSize: number };
 

@@ -1,4 +1,4 @@
-import { DashboardApiError } from "./dashboardApi";
+import { DashboardApiError, formatApiErrorDetail } from "./dashboardApi";
 
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 
@@ -282,7 +282,7 @@ export type RecurringTransactionItem = {
   }>;
 };
 
-export type BillPaymentItem = {
+type BillPaymentItem = {
   id: number;
   billId: number;
   transactionId: number | null;
@@ -569,7 +569,7 @@ export function parsePositiveRecordId(raw: string | undefined): number | null {
   return Number.isSafeInteger(parsed) && parsed <= 2_147_483_647 ? parsed : null;
 }
 
-export type FinanceRequestOptions = {
+type FinanceRequestOptions = {
   method?: string;
   body?: unknown;
   signal?: AbortSignal;
@@ -618,14 +618,10 @@ export async function financeRequest<T = void>(
     });
 
     if (!response.ok) {
-      const detail = body?.detail;
-      const message =
-        typeof detail === "string"
-          ? detail
-          : Array.isArray(detail)
-            ? detail.map((item: { msg?: string }) => item.msg || "Invalid value").join(" ")
-            : "Unable to process your financial request. Please try again.";
-      throw new DashboardApiError(message, response.status);
+      throw new DashboardApiError(
+        formatApiErrorDetail(body, "Unable to process your financial request. Please try again."),
+        response.status,
+      );
     }
     return body as T;
   } catch (error) {

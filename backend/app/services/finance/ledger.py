@@ -1527,7 +1527,7 @@ def update_finance_transaction(
     tx.updated_at = now
     db.flush()
 
-    # Granular audit trail entries (Section 11.2)
+    # Granular audit trail entries
     if old_amount != new_amount:
         record_finance_activity(
             db,
@@ -1768,7 +1768,7 @@ def soft_delete_transaction(
         return tx
     now = datetime.now(UTC)
 
-    # Atomic handling of linked transfer legs!
+    # Atomic handling of linked transfer legs
     if tx.transfer_id is not None:
         legs = db.scalars(
             select(DashboardTransaction).where(

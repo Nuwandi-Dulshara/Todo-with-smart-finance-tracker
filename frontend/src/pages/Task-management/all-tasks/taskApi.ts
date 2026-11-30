@@ -11,7 +11,7 @@ import {
 } from "./taskValidation";
 
 export const TASKS_PATH = "/task-management/all-tasks";
-export const TASKS_API = "/tasks";
+const TASKS_API = "/tasks";
 
 export type KanbanColumnStatus = "To Do" | "In Progress" | "On Hold" | "Completed";
 export const KANBAN_COLUMNS: KanbanColumnStatus[] = [
@@ -21,13 +21,13 @@ export const KANBAN_COLUMNS: KanbanColumnStatus[] = [
   "Completed",
 ];
 
-export type TaskSubtask = {
+type TaskSubtask = {
   id: number;
   title: string;
   completed: boolean;
 };
 
-export type TaskNote = {
+type TaskNote = {
   id: number;
   content: string;
   createdAt: string;
@@ -123,7 +123,7 @@ export type CategoryOption = {
   name: string;
 };
 
-export type TaskWritePayload = {
+type TaskWritePayload = {
   title: string;
   description: string;
   categoryId: number;

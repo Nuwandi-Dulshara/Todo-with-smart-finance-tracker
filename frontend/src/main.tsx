@@ -57,6 +57,16 @@ import ViewTransactionActivity from "./pages/Finance-expense-management/transact
 import GenerateFinancialReport from "./pages/Finance-expense-management/financial-reports/GenerateFinancialReport";
 import ViewFinancialReport from "./pages/Finance-expense-management/financial-reports/ViewFinancialReport";
 
+// Calendar & Scheduling Sub-Routes
+import CreateEvent from "./pages/Calendar-scheduling/calendar/CreateEvent";
+import UpdateEvent from "./pages/Calendar-scheduling/calendar/UpdateEvent";
+import ViewEvent from "./pages/Calendar-scheduling/calendar/ViewEvent";
+import CalendarTodayUpcoming from "./pages/Calendar-scheduling/today-upcoming/TodayUpcoming";
+import RemindersSchedules from "./pages/Calendar-scheduling/reminders-schedules/RemindersSchedules";
+import CreateReminder from "./pages/Calendar-scheduling/reminders-schedules/CreateReminder";
+import UpdateReminder from "./pages/Calendar-scheduling/reminders-schedules/UpdateReminder";
+import ViewReminder from "./pages/Calendar-scheduling/reminders-schedules/ViewReminder";
+
 import WorkspaceLayout from "./layouts/WorkspaceLayout";
 import { navigationPages } from "./navigation";
 import "./index.css";
@@ -137,6 +147,20 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route path="/finance/financial-reports/generate" element={<GenerateFinancialReport />} />
           <Route path="/finance/financial-reports/:reportId" element={<ViewFinancialReport />} />
           <Route path="/finance" element={<Navigate to="/finance/all-transactions" replace />} />
+
+          {/* Calendar & Scheduling */}
+          <Route path="/calendar/calendar/events/create" element={<CreateEvent />} />
+          <Route path="/calendar/calendar/events/:eventId" element={<ViewEvent />} />
+          <Route path="/calendar/calendar/events/:eventId/edit" element={<UpdateEvent />} />
+          <Route path="/calendar/today-upcoming" element={<CalendarTodayUpcoming />} />
+          <Route path="/calendar/reminders-schedules" element={<RemindersSchedules />} />
+          <Route path="/calendar/reminders-schedules/create" element={<CreateReminder />} />
+          <Route path="/calendar/reminders-schedules/:reminderId" element={<ViewReminder />} />
+          <Route path="/calendar/reminders-schedules/:reminderId/edit" element={<UpdateReminder />} />
+          <Route path="/calendar/reminders-and-schedules/create" element={<CreateReminder />} />
+          <Route path="/calendar/reminders-and-schedules/:reminderId" element={<ViewReminder />} />
+          <Route path="/calendar/reminders-and-schedules/:reminderId/edit" element={<UpdateReminder />} />
+          <Route path="/calendar" element={<Navigate to="/calendar/calendar" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

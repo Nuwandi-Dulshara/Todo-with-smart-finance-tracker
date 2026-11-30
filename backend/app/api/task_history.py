@@ -143,7 +143,7 @@ def list_history(
         end_utc = datetime.combine(date_to, datetime.max.time(), zone).astimezone(UTC)
         conditions.append(TaskHistoryEntry.created_at <= end_utc)
 
-    # Summary values respond directly to the selected filters (Section 7.2)
+    # Summary values respond directly to the selected filters
     matching_all = db.scalars(select(TaskHistoryEntry).where(*conditions)).all()
     activities_today = 0
     tasks_created = 0
