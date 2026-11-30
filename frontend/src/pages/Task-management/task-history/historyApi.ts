@@ -2,7 +2,7 @@ import { apiRequest } from "../../../lib/dashboardApi";
 import type { TaskHistoryItem } from "../all-tasks/taskApi";
 
 export const HISTORY_PATH = "/task-management/task-history";
-export const HISTORY_API = "/task-history";
+const HISTORY_API = "/task-history";
 
 export type HistorySummaryData = {
   totalActivities: number;

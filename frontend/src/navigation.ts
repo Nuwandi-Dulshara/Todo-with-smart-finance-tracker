@@ -1,5 +1,5 @@
-export type NavigationPage = { title: string; route: string; module: string };
-export type NavigationSection = { id: string; title: string; icon: string; route?: string; module?: string; children?: NavigationPage[] };
+type NavigationPage = { title: string; route: string; module: string };
+type NavigationSection = { id: string; title: string; icon: string; route?: string; module?: string; children?: NavigationPage[] };
 
 export const navigation: NavigationSection[] = [
   {
@@ -350,6 +350,14 @@ export function findActiveSection(pathname: string): string | null {
     path.startsWith("/finance/bills-upcoming/")
   ) {
     return "finance";
+  }
+  if (
+    path === "/calendar/today-upcoming" ||
+    path.startsWith("/calendar/today-upcoming/") ||
+    path === "/calendar/reminders-schedules" ||
+    path.startsWith("/calendar/reminders-schedules/")
+  ) {
+    return "calendar";
   }
   return navigation.find(section => section.children?.some(page => page.route === path || path.startsWith(`${page.route}/`)))?.id ?? null;
 }

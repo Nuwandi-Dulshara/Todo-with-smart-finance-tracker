@@ -3,7 +3,7 @@ import { apiRequest } from "../../../lib/dashboardApi";
 import { taskAlertTheme, userTimezone } from "../all-tasks/taskApi";
 
 export const TIME_PATH = "/task-management/time-tracking";
-export const TIME_API = "/time-tracking";
+const TIME_API = "/time-tracking";
 
 export type ActiveTimerData = {
   id: number;

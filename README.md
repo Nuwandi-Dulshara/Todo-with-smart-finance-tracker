@@ -1,6 +1,6 @@
 # Organix AI
 
-Organix AI is a full-stack productivity, task, and financial management platform built with **React 19**, **TypeScript**, **Vite**, **FastAPI**, **SQLAlchemy 2**, **Alembic**, and **PostgreSQL 17**.
+Organix AI is a full-stack productivity, task, scheduling, and financial management platform built with **React 19**, **TypeScript**, **Vite**, **FastAPI**, **SQLAlchemy 2**, **Alembic**, and **PostgreSQL 17**.
 
 ## Core Capabilities
 
@@ -8,6 +8,7 @@ Organix AI is a full-stack productivity, task, and financial management platform
 - **Interactive Dashboard**: Real-time task progress, monthly spending limits, customizable widgets, and linked task/expense summaries.
 - **Task Management**: Task Categories, My Tasks (with subtasks, notes, and priorities), Kanban Board, Today & Upcoming, Recurring Tasks (background scheduler), Time Tracking (live timer + manual logs + analytics), Achieved Tasks, Deleted Tasks, and immutable Task History.
 - **Finance & Expense Management**: Multi-Currency Management & Converter, Transaction Categories, Accounts & Payment Methods (with atomic cross-currency transfers & balance reconciliation), All Transactions, Income & Expense Management (with receipt uploads & task linking), Budget Management, Recurring Transactions, Bills & Upcoming Obligations (partial & full payments), Achieved & Deleted Transactions, Transaction History, Financial Analytics, and Financial Reports (PDF, Excel `.xlsx`, and CSV exports).
+- **Calendar & Scheduling**: Monthly / Weekly / Daily / Agenda Calendar with drag-and-drop rescheduling and overlap lanes, Today & Upcoming (List & Timeline views across Overdue, Today, Tomorrow, Next 7 Days, Next 30 Days, Later, and Completed), Project Deadlines, Reminders & Schedules (recurring schedules, 6 snooze presets, pause/resume), and live In-App Notifications.
 
 ## Project Structure
 

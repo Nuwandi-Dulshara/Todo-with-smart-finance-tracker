@@ -1120,3 +1120,214 @@ class DashboardWidget(Base):
     )
     key: Mapped[str] = mapped_column(String(20), primary_key=True)
     visible: Mapped[bool] = mapped_column(Boolean)
+
+
+class WorkspaceProject(Base):
+    __tablename__ = "workspace_projects"
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_workspace_projects_id_user"),
+        UniqueConstraint(
+            "user_id", "name_key", name="uq_workspace_projects_owner_name"
+        ),
+        CheckConstraint(
+            "priority IN ('Low', 'Medium', 'High', 'Urgent')",
+            name="ck_workspace_project_priority",
+        ),
+        CheckConstraint(
+            "status IN ('Active', 'On Hold', 'Completed', 'Cancelled')",
+            name="ck_workspace_project_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    name_key: Mapped[str] = mapped_column(String(180))
+    description: Mapped[str] = mapped_column(String(3000), default="")
+    color: Mapped[str] = mapped_column(String(20), default="#ec4899")
+    target_date: Mapped[dt_date | None] = mapped_column(Date, nullable=True, index=True)
+    priority: Mapped[str] = mapped_column(String(10), default="Medium")
+    status: Mapped[str] = mapped_column(String(15), default="Active")
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class CalendarEvent(Base):
+    __tablename__ = "calendar_events"
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_calendar_events_id_user"),
+        CheckConstraint(
+            "priority IN ('Low', 'Medium', 'High', 'Urgent')",
+            name="ck_calendar_event_priority",
+        ),
+        CheckConstraint(
+            "status IN ('Scheduled', 'In Progress', 'Completed', 'Cancelled')",
+            name="ck_calendar_event_status",
+        ),
+        CheckConstraint(
+            "recurrence_type IN ('None', 'Daily', 'Weekly', 'Monthly', 'Yearly', 'Custom')",
+            name="ck_calendar_event_recurrence",
+        ),
+        CheckConstraint("repeat_interval >= 1", name="ck_calendar_event_interval"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(140))
+    event_type: Mapped[str] = mapped_column(
+        String(40), default="Personal Events", index=True
+    )
+    description: Mapped[str] = mapped_column(String(5000), default="")
+    start_date: Mapped[dt_date] = mapped_column(Date, index=True)
+    start_time: Mapped[str] = mapped_column(String(5), default="")
+    end_date: Mapped[dt_date] = mapped_column(Date, index=True)
+    end_time: Mapped[str] = mapped_column(String(5), default="")
+    all_day: Mapped[bool] = mapped_column(Boolean, default=False)
+    color: Mapped[str] = mapped_column(String(20), default="#8b5cf6")
+    priority: Mapped[str] = mapped_column(String(10), default="Medium")
+    status: Mapped[str] = mapped_column(String(15), default="Scheduled", index=True)
+    location: Mapped[str] = mapped_column(String(255), default="")
+    category_name: Mapped[str] = mapped_column(String(60), default="")
+    linked_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dashboard_tasks.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    linked_project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("workspace_projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    linked_transaction_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dashboard_transactions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    recurrence_type: Mapped[str] = mapped_column(String(15), default="None")
+    repeat_interval: Mapped[int] = mapped_column(Integer, default=1)
+    repeat_unit: Mapped[str] = mapped_column(String(10), default="days")
+    recurrence_end_date: Mapped[dt_date | None] = mapped_column(Date, nullable=True)
+    completed_occurrences: Mapped[list] = mapped_column(JSON, default=list)
+    reminder_minutes_before: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str] = mapped_column(String(5000), default="")
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class ScheduleReminder(Base):
+    __tablename__ = "schedule_reminders"
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_schedule_reminders_id_user"),
+        CheckConstraint(
+            "reminder_type IN ('Personal Reminder', 'Task Reminder', 'Project Reminder', 'Bill Reminder', 'Transaction Reminder', 'Budget Reminder', 'Custom Reminder')",
+            name="ck_schedule_reminder_type",
+        ),
+        CheckConstraint(
+            "priority IN ('Low', 'Medium', 'High', 'Urgent')",
+            name="ck_schedule_reminder_priority",
+        ),
+        CheckConstraint(
+            "frequency IN ('Once', 'Daily', 'Weekly', 'Monthly', 'Yearly', 'Custom')",
+            name="ck_schedule_reminder_frequency",
+        ),
+        CheckConstraint("repeat_interval >= 1", name="ck_schedule_reminder_interval"),
+        CheckConstraint(
+            "status IN ('Active', 'Paused', 'Snoozed', 'Completed', 'Missed')",
+            name="ck_schedule_reminder_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(140))
+    reminder_type: Mapped[str] = mapped_column(
+        String(30), default="Personal Reminder", index=True
+    )
+    description: Mapped[str] = mapped_column(String(5000), default="")
+    scheduled_date: Mapped[dt_date] = mapped_column(Date, index=True)
+    scheduled_time: Mapped[str] = mapped_column(String(5), default="09:00")
+    next_trigger_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    snoozed_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    priority: Mapped[str] = mapped_column(String(10), default="Medium")
+    linked_record_type: Mapped[str | None] = mapped_column(String(25), nullable=True)
+    linked_record_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    linked_event_id: Mapped[int | None] = mapped_column(
+        ForeignKey("calendar_events.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+    frequency: Mapped[str] = mapped_column(String(15), default="Once")
+    repeat_interval: Mapped[int] = mapped_column(Integer, default=1)
+    repeat_unit: Mapped[str] = mapped_column(String(10), default="days")
+    end_date: Mapped[dt_date | None] = mapped_column(Date, nullable=True)
+    notification_method: Mapped[str] = mapped_column(String(30), default="In-App")
+    status: Mapped[str] = mapped_column(String(15), default="Active", index=True)
+    timezone: Mapped[str] = mapped_column(String(64), default="UTC")
+    last_notified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class CalendarNotification(Base):
+    __tablename__ = "calendar_notifications"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "dedupe_key", name="uq_calendar_notifications_dedupe"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    dedupe_key: Mapped[str] = mapped_column(String(160))
+    notification_type: Mapped[str] = mapped_column(String(40), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    message: Mapped[str] = mapped_column(String(600))
+    priority: Mapped[str] = mapped_column(String(10), default="Medium")
+    reminder_id: Mapped[int | None] = mapped_column(
+        ForeignKey("schedule_reminders.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    target_route: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    triggered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )

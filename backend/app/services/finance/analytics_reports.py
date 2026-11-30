@@ -373,7 +373,7 @@ def build_financial_analytics(
         },
     ]
 
-    # Section 13.5: 9 Financial Insights
+    # Financial insights
     avg_daily_spend = q_money(total_expenses / Decimal(span_days), prec)
     top_exp_cat = exp_cat_sorted[0] if exp_cat_sorted else ("None", ZERO)
     top_inc_src = (
@@ -501,7 +501,7 @@ def build_financial_analytics(
     }
 
 
-# Section 14: Financial Reports Snapshot Builder (All 15 Report Types)
+# Financial report snapshot builder
 def generate_report_snapshot(
     db: Session,
     user_id: int,

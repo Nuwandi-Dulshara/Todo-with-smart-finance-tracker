@@ -5,6 +5,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+*.local
 
 # Python
 .venv/
@@ -14,6 +15,7 @@ __pycache__/
 *$py.class
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
 *.sqlite
@@ -31,19 +33,26 @@ coverage/
 # Private uploaded attachments & runtime data
 backend/storage/
 
-# Logs
+# Logs & temporary files
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+lerna-debug.log*
+*.tmp
+*.bak
+*~
 
 # Editor & OS
 .vscode/*
 !.vscode/extensions.json
 .idea/
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
+**/.DS_Store
+**/Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

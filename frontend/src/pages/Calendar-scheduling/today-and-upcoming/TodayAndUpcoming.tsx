@@ -1,3 +1,1 @@
-export default function TodayAndUpcoming() {
-  return <h1>Today and Upcoming</h1>;
-}
+export { default } from "../today-upcoming/TodayUpcoming";
