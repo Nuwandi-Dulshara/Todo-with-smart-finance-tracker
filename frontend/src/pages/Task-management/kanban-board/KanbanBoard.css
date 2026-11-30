@@ -1,0 +1,240 @@
+.kb-board-scroll {
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.kb-board-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(295px, 1fr));
+  gap: 18px;
+  min-width: min-content;
+  align-items: start;
+}
+
+.kb-column {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  min-height: 440px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.kb-column-over {
+  border-color: var(--primary-light) !important;
+  background: rgba(121, 87, 255, 0.06);
+}
+
+.kb-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.kb-column-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kb-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--background-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.kb-col-add-btn {
+  padding: 6px 10px !important;
+  min-height: 34px !important;
+  font-size: 12.5px !important;
+}
+
+.kb-column-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.kb-empty-col {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.kb-card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--background-secondary);
+  cursor: grab;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.kb-card:active {
+  cursor: grabbing;
+}
+
+.kb-card:hover {
+  border-color: rgba(129, 140, 248, 0.45);
+}
+
+.kb-card-overdue {
+  border-left: 3px solid #fb7185;
+}
+
+.kb-card-drop-target {
+  border-top: 2px solid var(--primary-light);
+}
+
+.kb-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kb-card-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kb-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kb-menu-wrap {
+  position: relative;
+}
+
+.kb-menu-btn {
+  width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+}
+
+.kb-menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: 32px;
+  z-index: 30;
+  min-width: 145px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--background-secondary);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 2px;
+}
+
+.kb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text) !important;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.kb-menu-item:hover {
+  background: var(--surface-raised, rgba(148, 163, 184, 0.12));
+}
+
+.kb-menu-danger {
+  color: #fb7185 !important;
+}
+
+.kb-card-title {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--text) !important;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.kb-card-title:hover {
+  color: var(--primary-light) !important;
+  text-decoration: underline !important;
+}
+
+.kb-card-category {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.kb-card-dates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.kb-card-dates span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kb-card-progress {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.kb-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.kb-progress-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
