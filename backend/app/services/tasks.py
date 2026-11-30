@@ -774,6 +774,9 @@ def expense_totals(
     conditions = [
         DashboardTransaction.user_id == user_id,
         DashboardTransaction.type == "expense",
+        DashboardTransaction.bucket != "deleted",
+        DashboardTransaction.status == "Completed",
+        DashboardTransaction.is_transfer.is_(False),
         DashboardTransaction.task_id.is_not(None),
     ]
     if task_ids is not None:

@@ -16,6 +16,9 @@ class Settings(BaseSettings):
 
     OPENAI_API_KEY: str = ""
     FRONTEND_URL: str = "http://localhost:5173"
+    EXCHANGE_RATE_API_URL: str = "https://open.er-api.com/v6/latest"
+    EXCHANGE_RATE_API_KEY: str = ""
+    FINANCE_STORAGE_DIR: str = "storage/attachments"
 
     model_config = SettingsConfigDict(
         env_file=".env",
