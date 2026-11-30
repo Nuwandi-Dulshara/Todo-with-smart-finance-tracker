@@ -343,6 +343,14 @@ export function findActiveSection(pathname: string): string | null {
   ) {
     return "tasks";
   }
+  if (
+    path === "/finance/achieved-transactions" ||
+    path.startsWith("/finance/achieved-transactions/") ||
+    path === "/finance/bills-upcoming" ||
+    path.startsWith("/finance/bills-upcoming/")
+  ) {
+    return "finance";
+  }
   return navigation.find(section => section.children?.some(page => page.route === path || path.startsWith(`${page.route}/`)))?.id ?? null;
 }
 

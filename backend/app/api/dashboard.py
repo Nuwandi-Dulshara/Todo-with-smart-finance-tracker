@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -31,6 +31,13 @@ from app.schemas.dashboard import (
     TransactionResponse,
     WidgetKey,
 )
+from app.services.finance.ledger import (
+    ensure_finance_defaults,
+    evaluate_budgets_for_user,
+    get_or_create_tx_category,
+    record_finance_activity,
+    resolve_owned_account,
+)
 from app.services.task_categories import category_values
 from app.services.tasks import change_task, lock_owner, record_history
 
@@ -46,6 +53,7 @@ def create_once(
     db: Session, model, user_id: int, values: dict, request_key: UUID | None
 ):
     """Replay a committed submission when a response was lost, scoped to its owner."""
+    compare_values = dict(values)
     if model is DashboardTask:
         lock_owner(db, user_id)
         values = category_values(db, user_id, values)
@@ -53,7 +61,35 @@ def create_once(
     query = select(model).where(model.user_id == user_id, model.request_id == key)
     existing = db.scalar(query)
     if existing is None:
-        record = model(user_id=user_id, request_id=key, **values)
+        insert_values = dict(values)
+        acc_name = ""
+        if model is DashboardTransaction:
+            lock_owner(db, user_id)
+            default_curr = ensure_finance_defaults(db, user_id)
+            cat = get_or_create_tx_category(
+                db, user_id, values["type"], category_name=values["category"]
+            )
+            acc = resolve_owned_account(db, user_id, None, require_active=False)
+            acc_name = acc.name
+            now = datetime.now(UTC)
+            insert_values.update(
+                {
+                    "category": cat.name,
+                    "category_id": cat.id,
+                    "account_id": acc.id,
+                    "currency_code": default_curr.code,
+                    "account_currency_code": acc.currency_code,
+                    "account_amount": values["amount"],
+                    "reporting_currency": default_curr.code,
+                    "converted_amount": values["amount"],
+                    "status": "Completed",
+                    "completed_at": now,
+                    "bucket": "active",
+                    "updated_at": now,
+                }
+            )
+            compare_values["category"] = cat.name
+        record = model(user_id=user_id, request_id=key, **insert_values)
         db.add(record)
         try:
             db.flush()
@@ -69,6 +105,23 @@ def create_once(
                         "category": record.category,
                     },
                 )
+            elif model is DashboardTransaction:
+                record_finance_activity(
+                    db,
+                    user_id=user_id,
+                    record_type="transaction",
+                    record_id=record.id,
+                    transaction_id=record.id,
+                    display_id=record.id,
+                    record_title=record.title,
+                    account_name=acc_name,
+                    category_name=record.category,
+                    activity_type="Transaction Created",
+                    description=f"Created {record.type} transaction '{record.title}' ({record.amount} {record.currency_code}).",
+                    new_value=f"{record.amount} {record.currency_code}",
+                )
+                if record.type == "expense":
+                    evaluate_budgets_for_user(db, user_id)
             db.commit()
             db.refresh(record)
             return record
@@ -78,7 +131,9 @@ def create_once(
             existing = db.scalar(query)
             if existing is None:
                 raise
-    if any(getattr(existing, field) != value for field, value in values.items()):
+    if any(
+        getattr(existing, field) != value for field, value in compare_values.items()
+    ):
         raise HTTPException(
             409,
             "This submission was already saved with different values. Reload your workspace before submitting again.",
@@ -108,7 +163,12 @@ def read_dashboard(
         ).all(),
         "transactions": db.scalars(
             select(DashboardTransaction)
-            .where(DashboardTransaction.user_id == user.id)
+            .where(
+                DashboardTransaction.user_id == user.id,
+                DashboardTransaction.bucket != "deleted",
+                DashboardTransaction.is_transfer.is_(False),
+                DashboardTransaction.status == "Completed",
+            )
             .order_by(DashboardTransaction.created_at.desc())
         ).all(),
         "monthly_budget": budget.amount if budget else 0,

@@ -34,4 +34,3 @@ class HistoryCollection(DashboardModel):
     total: int
     page: int
     page_size: int
-

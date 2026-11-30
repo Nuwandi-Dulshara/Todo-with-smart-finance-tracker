@@ -1,3 +1,17 @@
+import FinanceTransactionsWorkspace from "../../../components/FinanceTransactionsWorkspace";
+import ExpenseSummary from "./ExpenseSummary";
+
 export default function ExpenseManagement() {
-  return <h1>Expense Management</h1>;
+  return (
+    <FinanceTransactionsWorkspace
+      fixedType="expense"
+      pageTitle="Expense Management"
+      pageSubtitle="Monitor spending across categories, merchants, payment methods, receipts, and linked tasks."
+      createRoute="/finance/expense-management/create"
+      createLabel="Add Expense"
+      detailRoutePrefix="/finance/expense-management"
+      renderSummary={summary => <ExpenseSummary summary={summary} />}
+      showCharts
+    />
+  );
 }
