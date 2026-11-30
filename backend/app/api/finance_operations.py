@@ -44,6 +44,7 @@ from app.schemas.finance import (
     FinancialAnalyticsResponse,
     FinancialReportGenerateRequest,
     RecurringTransactionCreate,
+    RecurringTransactionDetailResponse,
     RecurringTransactionResponse,
     RecurringTransactionUpdate,
     ReportFormatLiteral,
@@ -104,9 +105,7 @@ PathId = Annotated[int, Path(ge=1, le=MAX_RECORD_ID)]
 RequestKey = Annotated[UUID | None, Header(alias="Idempotency-Key")]
 
 
-# ---------------------------------------------------------------------------
 # 4-6 & 10-11. Transactions (All, Income, Expense, Achieved, Deleted)
-# ---------------------------------------------------------------------------
 @router.get("/transactions", response_model=TransactionListResponse)
 def list_transactions(
     user: CurrentUser,
@@ -576,9 +575,7 @@ def permanently_delete_transaction_endpoint(
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 7. Budget Management Endpoints
-# ---------------------------------------------------------------------------
 @router.get("/budgets", response_model=BudgetSummaryResponse)
 def list_budgets(user: CurrentUser, db: Database):
     lock_finance_owner(db, user.id)
@@ -858,9 +855,7 @@ def delete_budget(budget_id: PathId, user: CurrentUser, db: Database):
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 8. Recurring Transactions Endpoints
-# ---------------------------------------------------------------------------
 @router.get("/recurring", response_model=list[RecurringTransactionResponse])
 def list_recurring_transactions(user: CurrentUser, db: Database):
     process_due_recurring_transactions(db, user.id)
@@ -956,7 +951,10 @@ def create_recurring_transaction(
     return serialize_recurring_transaction(rule, lookups)
 
 
-@router.get("/recurring/{recurring_id}")
+@router.get(
+    "/recurring/{recurring_id}",
+    response_model=RecurringTransactionDetailResponse,
+)
 def get_recurring_transaction(recurring_id: PathId, user: CurrentUser, db: Database):
     process_due_recurring_transactions(db, user.id)
     rule = db.scalar(
@@ -977,58 +975,20 @@ def get_recurring_transaction(recurring_id: PathId, user: CurrentUser, db: Datab
         .order_by(DashboardTransaction.date.desc(), DashboardTransaction.id.desc())
     ).all()
     data = serialize_recurring_transaction(rule, lookups)
-    data["generatedTransactions"] = [serialize_transaction(t, lookups) for t in gen_txs]
-    return {
-        "id": data["id"],
-        "title": data["title"],
-        "type": data["type"],
-        "categoryId": data["category_id"],
-        "category": data["category"],
-        "accountId": data["account_id"],
-        "accountName": data["account_name"],
-        "paymentMethodId": data["payment_method_id"],
-        "paymentMethodName": data["payment_method_name"],
-        "amount": data["amount"],
-        "currencyCode": data["currency_code"],
-        "currencySymbol": data["currency_symbol"],
-        "convertedAmount": data["converted_amount"],
-        "reportingCurrency": data["reporting_currency"],
-        "party": data["party"],
-        "startDate": data["start_date"],
-        "frequency": data["frequency"],
-        "scheduleSummary": data["schedule_summary"],
-        "repeatInterval": data["repeat_interval"],
-        "repeatUnit": data["repeat_unit"],
-        "daysOfWeek": data["days_of_week"],
-        "dayOfMonth": data["day_of_month"],
-        "endType": data["end_type"],
-        "endDate": data["end_date"],
-        "maxOccurrences": data["max_occurrences"],
-        "occurrencesGenerated": data["occurrences_generated"],
-        "nextOccurrenceDate": data["next_occurrence_date"],
-        "lastGeneratedDate": data["last_generated_date"],
-        "autoComplete": data["auto_complete"],
-        "reminderDaysBefore": data["reminder_days_before"],
-        "description": data["description"],
-        "timezone": data["timezone"],
-        "status": data["status"],
-        "upcomingDates": data["upcoming_dates"],
-        "createdAt": data["created_at"],
-        "updatedAt": data["updated_at"],
-        "generatedTransactions": [
-            {
-                "id": t["id"],
-                "title": t["title"],
-                "date": t["date"],
-                "amount": t["amount"],
-                "currencyCode": t["currency_code"],
-                "currencySymbol": t["currency_symbol"],
-                "status": t["status"],
-                "bucket": t["bucket"],
-            }
-            for t in data["generatedTransactions"]
-        ],
-    }
+    data["generated_transactions"] = [
+        {
+            "id": t["id"],
+            "title": t["title"],
+            "date": t["date"],
+            "amount": t["amount"],
+            "currency_code": t["currency_code"],
+            "currency_symbol": t["currency_symbol"],
+            "status": t["status"],
+            "bucket": t["bucket"],
+        }
+        for t in (serialize_transaction(tx, lookups) for tx in gen_txs)
+    ]
+    return data
 
 
 @router.patch("/recurring/{recurring_id}", response_model=RecurringTransactionResponse)
@@ -1283,9 +1243,7 @@ def delete_recurring_transaction(recurring_id: PathId, user: CurrentUser, db: Da
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 9. Bills & Upcoming Transactions Endpoints
-# ---------------------------------------------------------------------------
 @router.get("/bills", response_model=BillsOverviewResponse)
 def list_bills(user: CurrentUser, db: Database):
     process_due_recurring_transactions(db, user.id)
@@ -1732,9 +1690,7 @@ def delete_bill_endpoint(bill_id: PathId, user: CurrentUser, db: Database):
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 12. Transaction History (Immutable Financial Audit Log)
-# ---------------------------------------------------------------------------
 def _resolve_activity_link(
     entry: TransactionActivity,
     tx_buckets: dict[int, str],
@@ -1759,6 +1715,72 @@ def _resolve_activity_link(
     if entry.record_type == "account" and entry.record_id in existing_accounts:
         return True, f"/finance/accounts-payment-methods/accounts/{entry.record_id}"
     return False, None
+
+
+def _load_activity_targets(db: Session, user_id: int) -> dict:
+    return {
+        "tx_buckets": dict(
+            db.execute(
+                select(DashboardTransaction.id, DashboardTransaction.bucket).where(
+                    DashboardTransaction.user_id == user_id
+                )
+            ).all()
+        ),
+        "budgets": set(
+            db.scalars(
+                select(FinanceBudget.id).where(FinanceBudget.user_id == user_id)
+            ).all()
+        ),
+        "recurring": set(
+            db.scalars(
+                select(RecurringTransaction.id).where(
+                    RecurringTransaction.user_id == user_id
+                )
+            ).all()
+        ),
+        "bills": set(
+            db.scalars(
+                select(FinanceBill.id).where(
+                    FinanceBill.user_id == user_id, FinanceBill.bucket == "active"
+                )
+            ).all()
+        ),
+        "accounts": set(
+            db.scalars(
+                select(FinanceAccount.id).where(FinanceAccount.user_id == user_id)
+            ).all()
+        ),
+    }
+
+
+def _serialize_activity(entry: TransactionActivity, targets: dict) -> dict:
+    avail, route = _resolve_activity_link(
+        entry,
+        targets["tx_buckets"],
+        targets["budgets"],
+        targets["recurring"],
+        targets["bills"],
+        targets["accounts"],
+    )
+    return {
+        "id": entry.id,
+        "record_type": entry.record_type,
+        "record_id": entry.record_id,
+        "transaction_id": entry.transaction_id,
+        "display_id": entry.display_id,
+        "record_title": entry.record_title,
+        "account_name": entry.account_name,
+        "category_name": entry.category_name,
+        "activity_type": entry.activity_type,
+        "description": entry.description,
+        "previous_value": entry.previous_value,
+        "new_value": entry.new_value,
+        "changed_fields": entry.changed_fields or {},
+        "performed_by": entry.performed_by,
+        "record_available": avail,
+        "record_route": route,
+        "created_at": utc_iso(entry.created_at) or "",
+    }
 
 
 @router.get("/history", response_model=TransactionHistoryListResponse)
@@ -1818,72 +1840,9 @@ def list_transaction_history(
         .limit(page_size)
     ).all()
 
-    tx_buckets = dict(
-        db.execute(
-            select(DashboardTransaction.id, DashboardTransaction.bucket).where(
-                DashboardTransaction.user_id == user.id
-            )
-        ).all()
-    )
-    existing_budgets = set(
-        db.scalars(
-            select(FinanceBudget.id).where(FinanceBudget.user_id == user.id)
-        ).all()
-    )
-    existing_recurring = set(
-        db.scalars(
-            select(RecurringTransaction.id).where(
-                RecurringTransaction.user_id == user.id
-            )
-        ).all()
-    )
-    existing_bills = set(
-        db.scalars(
-            select(FinanceBill.id).where(
-                FinanceBill.user_id == user.id, FinanceBill.bucket == "active"
-            )
-        ).all()
-    )
-    existing_accounts = set(
-        db.scalars(
-            select(FinanceAccount.id).where(FinanceAccount.user_id == user.id)
-        ).all()
-    )
-
-    items = []
-    for r in rows:
-        avail, route = _resolve_activity_link(
-            r,
-            tx_buckets,
-            existing_budgets,
-            existing_recurring,
-            existing_bills,
-            existing_accounts,
-        )
-        items.append(
-            {
-                "id": r.id,
-                "record_type": r.record_type,
-                "record_id": r.record_id,
-                "transaction_id": r.transaction_id,
-                "display_id": r.display_id,
-                "record_title": r.record_title,
-                "account_name": r.account_name,
-                "category_name": r.category_name,
-                "activity_type": r.activity_type,
-                "description": r.description,
-                "previous_value": r.previous_value,
-                "new_value": r.new_value,
-                "changed_fields": r.changed_fields or {},
-                "performed_by": r.performed_by,
-                "record_available": avail,
-                "record_route": route,
-                "created_at": utc_iso(r.created_at) or "",
-            }
-        )
-
+    targets = _load_activity_targets(db, user.id)
     return {
-        "items": items,
+        "items": [_serialize_activity(r, targets) for r in rows],
         "total": int(total),
         "page": page,
         "page_size": page_size,
@@ -1901,70 +1860,10 @@ def get_transaction_activity(activity_id: PathId, user: CurrentUser, db: Databas
     )
     if r is None:
         raise HTTPException(404, "Activity log entry not found.")
-
-    tx_buckets = dict(
-        db.execute(
-            select(DashboardTransaction.id, DashboardTransaction.bucket).where(
-                DashboardTransaction.user_id == user.id
-            )
-        ).all()
-    )
-    existing_budgets = set(
-        db.scalars(
-            select(FinanceBudget.id).where(FinanceBudget.user_id == user.id)
-        ).all()
-    )
-    existing_recurring = set(
-        db.scalars(
-            select(RecurringTransaction.id).where(
-                RecurringTransaction.user_id == user.id
-            )
-        ).all()
-    )
-    existing_bills = set(
-        db.scalars(
-            select(FinanceBill.id).where(
-                FinanceBill.user_id == user.id, FinanceBill.bucket == "active"
-            )
-        ).all()
-    )
-    existing_accounts = set(
-        db.scalars(
-            select(FinanceAccount.id).where(FinanceAccount.user_id == user.id)
-        ).all()
-    )
-    avail, route = _resolve_activity_link(
-        r,
-        tx_buckets,
-        existing_budgets,
-        existing_recurring,
-        existing_bills,
-        existing_accounts,
-    )
-    return {
-        "id": r.id,
-        "record_type": r.record_type,
-        "record_id": r.record_id,
-        "transaction_id": r.transaction_id,
-        "display_id": r.display_id,
-        "record_title": r.record_title,
-        "account_name": r.account_name,
-        "category_name": r.category_name,
-        "activity_type": r.activity_type,
-        "description": r.description,
-        "previous_value": r.previous_value,
-        "new_value": r.new_value,
-        "changed_fields": r.changed_fields or {},
-        "performed_by": r.performed_by,
-        "record_available": avail,
-        "record_route": route,
-        "created_at": utc_iso(r.created_at) or "",
-    }
+    return _serialize_activity(r, _load_activity_targets(db, user.id))
 
 
-# ---------------------------------------------------------------------------
 # 13 & 14. Financial Analytics & Financial Reports
-# ---------------------------------------------------------------------------
 @router.get("/analytics", response_model=FinancialAnalyticsResponse)
 def get_financial_analytics(
     user: CurrentUser,

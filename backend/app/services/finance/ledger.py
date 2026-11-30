@@ -185,9 +185,7 @@ def record_finance_activity(
     return entry
 
 
-# ---------------------------------------------------------------------------
 # Bootstrap & Currency Engine
-# ---------------------------------------------------------------------------
 def ensure_default_currency(db: Session, user_id: int) -> FinanceCurrency:
     default_curr = db.scalar(
         select(FinanceCurrency).where(
@@ -507,9 +505,7 @@ def sync_live_exchange_rates(db: Session, user_id: int) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
 # Account Balance Calculation Engine (Exact Decimal, Zero Drift)
-# ---------------------------------------------------------------------------
 def compute_account_metrics(
     db: Session, user_id: int
 ) -> dict[int, dict[str, Decimal | int]]:
@@ -613,9 +609,7 @@ def serialize_account(
     }
 
 
-# ---------------------------------------------------------------------------
 # Category Resolution
-# ---------------------------------------------------------------------------
 def get_or_create_tx_category(
     db: Session,
     user_id: int,
@@ -757,9 +751,7 @@ def serialize_attachment(att: FinanceAttachment | None) -> dict | None:
     }
 
 
-# ---------------------------------------------------------------------------
 # Budget Evaluation & Alert Tracking
-# ---------------------------------------------------------------------------
 def advance_budget_period(
     period_type: str, start_date: date, end_date: date
 ) -> tuple[date, date]:
@@ -1029,9 +1021,7 @@ def evaluate_budgets_for_user(db: Session, user_id: int) -> list[dict]:
     return results
 
 
-# ---------------------------------------------------------------------------
 # Transaction Creation, Mutation, Archiving, Soft/Permanent Deletion
-# ---------------------------------------------------------------------------
 def build_lookup_maps(db: Session, user_id: int) -> dict:
     currencies = get_currency_map(db, user_id)
     default_curr = ensure_default_currency(db, user_id)
@@ -2089,9 +2079,7 @@ def permanently_delete_transaction(
     return old_id
 
 
-# ---------------------------------------------------------------------------
 # Account Transfers
-# ---------------------------------------------------------------------------
 def create_account_transfer(
     db: Session,
     user_id: int,
@@ -2284,9 +2272,7 @@ def create_account_transfer(
     return transfer
 
 
-# ---------------------------------------------------------------------------
 # Bills & Partial/Full Payment Sync
-# ---------------------------------------------------------------------------
 def recompute_bill_paid_state(
     db: Session, user_id: int, bill_id: int
 ) -> FinanceBill | None:
