@@ -27,9 +27,7 @@ import {
 
 import "./App.css";
 
-// ============================================================
 // TYPES
-// ============================================================
 
 type Theme = "dark" | "light";
 
@@ -59,9 +57,7 @@ type KanbanColumn = "To Do" | "In Progress" | "Done";
 
 type KanbanState = Record<KanbanColumn, string[]>;
 
-// ============================================================
 // DATA
-// ============================================================
 
 const navigation = [
   { label: "Home", href: "#home" },
@@ -194,9 +190,7 @@ const faqs = [
   },
 ];
 
-// ============================================================
 // LOGO
-// ============================================================
 
 function Logo() {
   return (
@@ -220,9 +214,7 @@ function Logo() {
   );
 }
 
-// ============================================================
 // SECTION HEADING
-// ============================================================
 
 function SectionHeading({
   eyebrow,
@@ -254,9 +246,7 @@ function SectionHeading({
   );
 }
 
-// ============================================================
 // NAVBAR
-// ============================================================
 
 function Navbar({
   theme,
@@ -409,9 +399,7 @@ function Navbar({
   );
 }
 
-// ============================================================
 // CHART
-// ============================================================
 
 function MiniAreaChart() {
   return (
@@ -480,10 +468,7 @@ function MiniAreaChart() {
   );
 }
 
-// ============================================================
 // DASHBOARD PREVIEW
-// UPDATED: initialTab prop added
-// ============================================================
 
 function DashboardPreview({
   compact = false,
@@ -507,9 +492,7 @@ function DashboardPreview({
   const [seconds, setSeconds] =
     useState(0);
 
-  // ----------------------------------------------------------
   // TIMER
-  // ----------------------------------------------------------
 
   useEffect(() => {
     if (!running) return;
@@ -523,9 +506,7 @@ function DashboardPreview({
     };
   }, [running]);
 
-  // ----------------------------------------------------------
   // TASK STATISTICS
-  // ----------------------------------------------------------
 
   const completed = tasks.filter(
     (task) => task.completed
@@ -548,9 +529,7 @@ function DashboardPreview({
     )
     .join(":");
 
-  // ----------------------------------------------------------
   // ADD TASK
-  // ----------------------------------------------------------
 
   function addPreviewTask() {
     setTasks((current) => [
@@ -567,9 +546,7 @@ function DashboardPreview({
     setActiveTab("Tasks");
   }
 
-  // ----------------------------------------------------------
   // TOGGLE TASK COMPLETION
-  // ----------------------------------------------------------
 
   function toggleTask(index: number) {
     setTasks((current) =>
@@ -584,9 +561,7 @@ function DashboardPreview({
     );
   }
 
-  // ----------------------------------------------------------
   // MOVE KANBAN TASK
-  // ----------------------------------------------------------
 
   function moveKanbanTask(
     column: KanbanColumn,
@@ -620,9 +595,7 @@ function DashboardPreview({
     }));
   }
 
-  // ----------------------------------------------------------
   // SIDEBAR
-  // ----------------------------------------------------------
 
   const sidebarItems: {
     icon: typeof LayoutDashboard;
@@ -1156,9 +1129,7 @@ function DashboardPreview({
   );
 }
 
-// ============================================================
 // HERO SECTION
-// ============================================================
 
 function Hero() {
   return (
@@ -1210,9 +1181,7 @@ function Hero() {
   );
 }
 
-// ============================================================
 // FEATURE VISUALS
-// ============================================================
 
 function FeatureVisual({
   kind,
@@ -1354,9 +1323,7 @@ function FeatureVisual({
   );
 }
 
-// ============================================================
 // FEATURES SECTION
-// ============================================================
 
 function Features() {
   return (
@@ -1402,9 +1369,7 @@ function Features() {
   );
 }
 
-// ============================================================
 // SAMPLE AI TASK GENERATOR
-// ============================================================
 
 function generateSampleTask(
   input: string
@@ -1476,9 +1441,7 @@ function generateSampleTask(
   };
 }
 
-// ============================================================
 // AI ASSISTANT
-// ============================================================
 
 function AIAssistant() {
   const [prompt, setPrompt] =
@@ -1707,10 +1670,8 @@ function AIAssistant() {
   );
 }
 
-// ============================================================
 // PRODUCT SHOWCASE
 // UPDATED: Tabs now open matching dashboard views
-// ============================================================
 
 function Showcase() {
   const [active, setActive] =
@@ -1816,9 +1777,7 @@ function Showcase() {
   );
 }
 
-// ============================================================
 // ANALYTICS SECTION
-// ============================================================
 
 function Analytics() {
   const weeklyValues = [
@@ -1968,9 +1927,7 @@ function Analytics() {
   );
 }
 
-// ============================================================
 // HOW IT WORKS
-// ============================================================
 
 function HowItWorks() {
   const steps = [
@@ -2039,9 +1996,7 @@ function HowItWorks() {
   );
 }
 
-// ============================================================
 // PRICING
-// ============================================================
 
 function Pricing() {
   const [annual, setAnnual] =
@@ -2197,9 +2152,7 @@ function Pricing() {
   );
 }
 
-// ============================================================
 // ABOUT AND SECURITY
-// ============================================================
 
 function AboutAndSecurity() {
   return (
@@ -2283,9 +2236,7 @@ function AboutAndSecurity() {
   );
 }
 
-// ============================================================
 // FAQ
-// ============================================================
 
 function FAQ() {
   const [openIndex, setOpenIndex] =
@@ -2352,9 +2303,7 @@ function FAQ() {
   );
 }
 
-// ============================================================
 // FINAL CALL TO ACTION
-// ============================================================
 
 function FinalCTA() {
   return (
@@ -2392,9 +2341,7 @@ function FinalCTA() {
   );
 }
 
-// ============================================================
 // FOOTER
-// ============================================================
 
 function Footer() {
   const links = [
@@ -2511,9 +2458,7 @@ function Footer() {
   );
 }
 
-// ============================================================
 // MAIN APPLICATION
-// ============================================================
 
 export default function App() {
   const [theme, setTheme] =

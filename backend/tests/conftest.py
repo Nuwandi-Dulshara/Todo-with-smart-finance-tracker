@@ -4,12 +4,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import settings
 from app.db.database import Base, get_db
 from app.main import app
 
 
 @pytest.fixture
-def client():
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "FINANCE_STORAGE_DIR", str(tmp_path / "attachments"))
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},

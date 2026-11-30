@@ -84,9 +84,7 @@ ReportTypeLiteral = Literal[
 ]
 
 
-# ---------------------------------------------------------------------------
 # 1. Currency Management
-# ---------------------------------------------------------------------------
 class CurrencyCreate(DashboardModel):
     code: str = Field(min_length=2, max_length=10, pattern=r"^[A-Za-z]{2,10}$")
     name: str = Field(min_length=1, max_length=80)
@@ -161,9 +159,7 @@ class LiveRatesSyncResponse(DashboardModel):
     message: str
 
 
-# ---------------------------------------------------------------------------
 # 2. Transaction Categories
-# ---------------------------------------------------------------------------
 class TransactionCategoryCreate(DashboardModel):
     name: str = Field(min_length=1, max_length=60)
     transaction_type: TransactionTypeLiteral
@@ -198,9 +194,7 @@ class TransactionCategoryResponse(DashboardModel):
     updated_at: str
 
 
-# ---------------------------------------------------------------------------
 # 3. Accounts, Payment Methods & Transfers
-# ---------------------------------------------------------------------------
 class FinanceAccountCreate(DashboardModel):
     name: str = Field(min_length=1, max_length=80)
     account_type: AccountTypeLiteral = "Bank Account"
@@ -333,9 +327,7 @@ class AccountTransferResponse(DashboardModel):
     created_at: str
 
 
-# ---------------------------------------------------------------------------
 # 4. Attachments
-# ---------------------------------------------------------------------------
 class FinanceAttachmentResponse(DashboardModel):
     id: int
     original_name: str
@@ -345,9 +337,7 @@ class FinanceAttachmentResponse(DashboardModel):
     created_at: str
 
 
-# ---------------------------------------------------------------------------
 # 5. Transactions (All, Income, Expense, Achieved, Deleted)
-# ---------------------------------------------------------------------------
 class FinanceTransactionCreate(DashboardModel):
     title: str = Field(min_length=1, max_length=120)
     type: TransactionTypeLiteral
@@ -519,9 +509,7 @@ class TransactionListResponse(DashboardModel):
     account_breakdown: list[dict[str, Any]] = Field(default_factory=list)
 
 
-# ---------------------------------------------------------------------------
 # 6. Budget Management
-# ---------------------------------------------------------------------------
 class FinanceBudgetCreate(DashboardModel):
     name: str = Field(min_length=1, max_length=120)
     category_id: RecordId
@@ -609,9 +597,7 @@ class BudgetSummaryResponse(DashboardModel):
     budgets: list[FinanceBudgetResponse]
 
 
-# ---------------------------------------------------------------------------
 # 7. Recurring Transactions
-# ---------------------------------------------------------------------------
 class RecurringTransactionCreate(DashboardModel):
     title: str = Field(min_length=1, max_length=120)
     type: TransactionTypeLiteral
@@ -728,9 +714,22 @@ class RecurringTransactionResponse(DashboardModel):
     updated_at: str
 
 
-# ---------------------------------------------------------------------------
+class GeneratedRecurringTxItem(DashboardModel):
+    id: int
+    title: str
+    date: str
+    amount: float
+    currency_code: str
+    currency_symbol: str
+    status: str
+    bucket: str
+
+
+class RecurringTransactionDetailResponse(RecurringTransactionResponse):
+    generated_transactions: list[GeneratedRecurringTxItem] = Field(default_factory=list)
+
+
 # 8. Bills & Upcoming Transactions
-# ---------------------------------------------------------------------------
 class FinanceBillCreate(DashboardModel):
     name: str = Field(min_length=1, max_length=120)
     category_id: RecordId
@@ -876,9 +875,7 @@ class BillsOverviewResponse(DashboardModel):
     upcoming_recurring: list[dict[str, Any]] = Field(default_factory=list)
 
 
-# ---------------------------------------------------------------------------
 # 9. Transaction History
-# ---------------------------------------------------------------------------
 class TransactionActivityResponse(DashboardModel):
     id: int
     record_type: str
@@ -907,9 +904,7 @@ class TransactionHistoryListResponse(DashboardModel):
     activity_types: list[str]
 
 
-# ---------------------------------------------------------------------------
 # 10. Financial Analytics & Reports
-# ---------------------------------------------------------------------------
 class FinancialAnalyticsResponse(DashboardModel):
     reporting_currency: str
     currency_symbol: str
