@@ -281,9 +281,8 @@ export default function CurrencyManagement() {
                   </td>
                   <td>
                     <span
-                      className={`at-badge ${
-                        item.status === "Active" ? "at-status-completed" : "at-status-todo"
-                      }`}
+                      className={`at-badge ${item.status === "Active" ? "at-status-completed" : "at-status-todo"
+                        }`}
                     >
                       {item.status}
                     </span>

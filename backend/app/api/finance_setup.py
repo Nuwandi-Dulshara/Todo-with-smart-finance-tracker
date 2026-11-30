@@ -297,9 +297,7 @@ def get_finance_bootstrap(user: CurrentUser, db: Database):
     }
 
 
-# ---------------------------------------------------------------------------
 # 1. Currency Management Endpoints
-# ---------------------------------------------------------------------------
 @router.get("/currencies", response_model=list[CurrencyResponse])
 def list_currencies(user: CurrentUser, db: Database):
     default_curr = ensure_default_currency(db, user.id)
@@ -640,9 +638,7 @@ def delete_currency(currency_id: PathId, user: CurrentUser, db: Database):
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 2. Transaction Categories Endpoints
-# ---------------------------------------------------------------------------
 @router.get("/categories", response_model=list[TransactionCategoryResponse])
 def list_transaction_categories(
     user: CurrentUser,
@@ -824,9 +820,7 @@ def delete_transaction_category(category_id: PathId, user: CurrentUser, db: Data
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 3. Accounts, Payment Methods & Transfers Endpoints
-# ---------------------------------------------------------------------------
 @router.get("/accounts", response_model=list[FinanceAccountResponse])
 def list_accounts(user: CurrentUser, db: Database):
     default_curr = ensure_finance_defaults(db, user.id)
@@ -1425,9 +1419,7 @@ def delete_transfer_endpoint(transfer_id: PathId, user: CurrentUser, db: Databas
     db.commit()
 
 
-# ---------------------------------------------------------------------------
 # 4. Authenticated Receipt / Invoice Attachments
-# ---------------------------------------------------------------------------
 @router.post("/attachments", response_model=FinanceAttachmentResponse, status_code=201)
 async def upload_attachment(
     user: CurrentUser,

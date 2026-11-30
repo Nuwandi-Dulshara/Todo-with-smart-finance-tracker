@@ -1,29 +1,43 @@
 # Organix AI
 
-## Run on Windows
+Organix AI is a full-stack productivity, task, and financial management platform built with **React 19**, **TypeScript**, **Vite**, **FastAPI**, **SQLAlchemy 2**, **Alembic**, and **PostgreSQL 17**.
 
-Open Docker Desktop, then double-click **run.cmd**. Or run this from PowerShell:
+## Core Capabilities
+
+- **Authentication & User Isolation**: HttpOnly JWT session cookies, Argon2id password hashing, and strict per-user authorization across every database record.
+- **Interactive Dashboard**: Real-time task progress, monthly spending limits, customizable widgets, and linked task/expense summaries.
+- **Task Management**: Task Categories, My Tasks (with subtasks, notes, and priorities), Kanban Board, Today & Upcoming, Recurring Tasks (background scheduler), Time Tracking (live timer + manual logs + analytics), Achieved Tasks, Deleted Tasks, and immutable Task History.
+- **Finance & Expense Management**: Multi-Currency Management & Converter, Transaction Categories, Accounts & Payment Methods (with atomic cross-currency transfers & balance reconciliation), All Transactions, Income & Expense Management (with receipt uploads & task linking), Budget Management, Recurring Transactions, Bills & Upcoming Obligations (partial & full payments), Achieved & Deleted Transactions, Transaction History, Financial Analytics, and Financial Reports (PDF, Excel `.xlsx`, and CSV exports).
+
+## Project Structure
+
+```text
+├── backend/                  # FastAPI application, SQLAlchemy models, Alembic migrations, pytest suite
+├── frontend/                 # React + TypeScript + Vite SPA and Node test suite
+├── infrastructure/           # Docker Compose setup (PostgreSQL 17 on port 5433, Redis 7)
+├── run.cmd / run.ps1         # One-click Windows launcher and smoke-test runner
+└── README.md
+```
+
+## Quick Start (Windows)
+
+1. Ensure **Docker Desktop**, **Python 3.11+**, and **Node.js 20+** are installed.
+2. Copy `infrastructure/.env.example` to `infrastructure/.env`, `backend/.env.example` to `backend/.env`, and `frontend/.env.example` to `frontend/.env`, then set matching database credentials (see [backend/README.md](backend/README.md)).
+3. Launch the full stack:
 
 ```powershell
 .\run.cmd
 ```
 
-The launcher starts PostgreSQL and Redis, applies database migrations, starts the
-backend and frontend, and opens http://localhost:5173. Keep its window open;
-press Ctrl+C to stop the app servers. Docker services remain running.
+The launcher starts PostgreSQL and Redis, runs Alembic migrations, starts the FastAPI backend (`http://127.0.0.1:8000`) and Vite frontend (`http://localhost:5173`), and opens your browser. Press `Ctrl+C` to stop the app servers.
 
-Requires Python, Node.js, Docker Desktop, and configured `backend/.env` and
-`infrastructure/.env` files. See [backend setup](backend/README.md) for initial
-configuration. Existing database volumes retain their original password even if
-`infrastructure/.env` changes. The backend URL must use that original password,
-URL-encoded, with host `127.0.0.1` and port `5433` for the included Compose setup.
-
-Startup output is saved to `backend.log`, `backend-error.log`, `frontend.log`,
-and `frontend-error.log`. Close existing servers on ports 8000 and 5173 before
-launching another instance.
-
-To verify startup and shut the app servers down automatically:
+To run an automated startup smoke test and shut the app servers down cleanly:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -SmokeTest
 ```
+
+## Development & Verification
+
+- **Backend**: see [backend/README.md](backend/README.md) (`ruff check .` and `pytest -q`).
+- **Frontend**: see [frontend/README.md](frontend/README.md) (`npm run build`, `npm run lint`, and `npm test`).

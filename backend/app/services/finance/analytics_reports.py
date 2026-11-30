@@ -501,9 +501,7 @@ def build_financial_analytics(
     }
 
 
-# ---------------------------------------------------------------------------
 # Section 14: Financial Reports Snapshot Builder (All 15 Report Types)
-# ---------------------------------------------------------------------------
 def generate_report_snapshot(
     db: Session,
     user_id: int,
@@ -910,9 +908,7 @@ def generate_report_snapshot(
     }
 
 
-# ---------------------------------------------------------------------------
 # Pure-Python Spec-Compliant Binary Exporters: CSV, Excel (.xlsx), PDF (.pdf)
-# ---------------------------------------------------------------------------
 def export_snapshot_csv(title: str, snapshot: dict) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf)
