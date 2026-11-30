@@ -13,6 +13,14 @@ import {
 export const TASKS_PATH = "/task-management/all-tasks";
 export const TASKS_API = "/tasks";
 
+export type KanbanColumnStatus = "To Do" | "In Progress" | "On Hold" | "Completed";
+export const KANBAN_COLUMNS: KanbanColumnStatus[] = [
+  "To Do",
+  "In Progress",
+  "On Hold",
+  "Completed",
+];
+
 export type TaskSubtask = {
   id: number;
   title: string;
@@ -28,8 +36,16 @@ export type TaskNote = {
 
 export type TaskHistoryItem = {
   id: number;
+  taskId?: number | null;
+  taskDisplayId: number;
+  taskName: string;
+  categoryName: string;
+  activityType: string;
   action: string;
   summary: string;
+  previousValue: string;
+  newValue: string;
+  performedBy: string;
   changes: Record<string, unknown>;
   createdAt: string;
 };
@@ -42,11 +58,20 @@ export type TaskItem = {
   category: string;
   priority: TaskPriority;
   status: TaskStatus;
+  previousStatus?: string | null;
+  previousBucket?: string | null;
   startDate: string;
   dueDate: string;
   dueTime: string;
   completed: boolean;
+  completedAt?: string | null;
+  isArchived: boolean;
   bucket: TaskBucket;
+  kanbanOrder: number;
+  recurringTaskId?: number | null;
+  occurrenceDate?: string;
+  trackedSeconds: number;
+  estimatedMinutes: number;
   subtasks: TaskSubtask[];
   notes: TaskNote[];
   history: TaskHistoryItem[];
@@ -57,6 +82,36 @@ export type TaskItem = {
 };
 
 export type TaskListResponse = {
+  items: TaskItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  timerId?: number | null;
+};
+
+export type ScheduleOverview = {
+  summary: {
+    todaysTasks: number;
+    upcomingTasks: number;
+    overdueTasks: number;
+    completedToday: number;
+  };
+  overdue: TaskItem[];
+  today: TaskItem[];
+  tomorrow: TaskItem[];
+  next7Days: TaskItem[];
+  later: TaskItem[];
+};
+
+export type AchievedSummaryData = {
+  totalAchieved: number;
+  completedToday: number;
+  completedThisWeek: number;
+  completedThisMonth: number;
+};
+
+export type AchievedListResponse = {
+  summary: AchievedSummaryData;
   items: TaskItem[];
   total: number;
   page: number;
@@ -81,20 +136,31 @@ export type TaskWritePayload = {
   notes: { id?: number; content: string }[];
 };
 
+export function userTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
 let draftSeq = 0;
 export function nextDraftKey(): string {
   draftSeq += 1;
   return `draft-${Date.now()}-${draftSeq}`;
 }
 
-export function emptyTaskFormValues(defaultCategoryId = ""): TaskFormValues {
+export function emptyTaskFormValues(
+  defaultCategoryId = "",
+  defaultStatus: TaskStatus = "To Do"
+): TaskFormValues {
   const today = localIsoDate();
   return {
     title: "",
     description: "",
     categoryId: defaultCategoryId,
     priority: "Medium",
-    status: "To Do",
+    status: defaultStatus,
     startDate: today,
     dueDate: today,
     dueTime: "",
@@ -194,8 +260,57 @@ export const taskApi = {
       method: "PATCH",
       body,
     }),
+  moveKanban: (body: {
+    taskId: number;
+    status: KanbanColumnStatus;
+    orderedIds: number[];
+  }) => apiRequest<TaskItem>(`${TASKS_API}/kanban/move`, { method: "POST", body }),
+  scheduleOverview: (query: string, signal?: AbortSignal) =>
+    apiRequest<ScheduleOverview>(`${TASKS_API}/schedule/overview?${query}`, {
+      signal,
+    }),
+  reschedule: (
+    id: number,
+    body: { startDate: string | null; dueDate: string; dueTime: string }
+  ) =>
+    apiRequest<TaskItem>(`${TASKS_API}/${id}/reschedule`, {
+      method: "POST",
+      body,
+    }),
+  listAchieved: (query: string, signal?: AbortSignal) =>
+    apiRequest<AchievedListResponse>(`${TASKS_API}/achieved?${query}`, { signal }),
+  bulkAchieved: (body: {
+    ids: number[];
+    action: "archive" | "unarchive" | "reopen" | "delete";
+  }) =>
+    apiRequest<{ message: string; count: number }>(`${TASKS_API}/achieved/bulk`, {
+      method: "POST",
+      body,
+    }),
   archive: (id: number) =>
     apiRequest<TaskItem>(`${TASKS_API}/${id}/archive`, { method: "POST" }),
+  unarchive: (id: number) =>
+    apiRequest<TaskItem>(`${TASKS_API}/${id}/unarchive`, { method: "POST" }),
+  reopen: (id: number) =>
+    apiRequest<TaskItem>(`${TASKS_API}/${id}/reopen`, { method: "POST" }),
+  listDeleted: (query: string, signal?: AbortSignal) =>
+    apiRequest<TaskListResponse>(`${TASKS_API}/deleted?${query}`, { signal }),
+  restore: (id: number) =>
+    apiRequest<TaskItem>(`${TASKS_API}/${id}/restore`, { method: "POST" }),
+  permanentDelete: (id: number) =>
+    apiRequest<{ message: string; id: number }>(`${TASKS_API}/${id}/permanent`, {
+      method: "DELETE",
+    }),
+  bulkDeleted: (body: { ids: number[]; action: "restore" | "permanent_delete" }) =>
+    apiRequest<{ message: string; count: number }>(`${TASKS_API}/deleted/bulk`, {
+      method: "POST",
+      body,
+    }),
+  emptyTrash: () =>
+    apiRequest<{ message: string; count: number }>(
+      `${TASKS_API}/deleted/empty-trash`,
+      { method: "DELETE" }
+    ),
   remove: (id: number) =>
     apiRequest<{ message: string; id: number }>(`${TASKS_API}/${id}`, {
       method: "DELETE",
@@ -239,7 +354,65 @@ export async function confirmArchiveTask(): Promise<boolean> {
   return result.isConfirmed;
 }
 
-export function formatDisplayDate(value: string): string {
+export async function confirmReopenTask(): Promise<boolean> {
+  const result = await Swal.fire({
+    ...taskAlertTheme,
+    title: "Reopen Task?",
+    text: "Change this task status back to To Do and return it to active tasks?",
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonText: "Yes, Reopen",
+    cancelButtonText: "Cancel",
+    focusCancel: true,
+  });
+  return result.isConfirmed;
+}
+
+export async function confirmRestoreTask(): Promise<boolean> {
+  const result = await Swal.fire({
+    ...taskAlertTheme,
+    title: "Restore Task?",
+    text: "Are you sure you want to restore this task?",
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonText: "Yes, Restore",
+    cancelButtonText: "Cancel",
+    focusCancel: true,
+  });
+  return result.isConfirmed;
+}
+
+export async function confirmPermanentDeleteTask(): Promise<boolean> {
+  const result = await Swal.fire({
+    ...taskAlertTheme,
+    confirmButtonColor: "#e11d48",
+    title: "Permanently Delete Task?",
+    text: "This task will be permanently deleted. This action cannot be undone.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "Yes, Permanently Delete",
+    cancelButtonText: "Cancel",
+    focusCancel: true,
+  });
+  return result.isConfirmed;
+}
+
+export async function confirmEmptyTrash(): Promise<boolean> {
+  const result = await Swal.fire({
+    ...taskAlertTheme,
+    confirmButtonColor: "#e11d48",
+    title: "Empty Trash?",
+    text: "All deleted tasks will be permanently removed. This action cannot be undone.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "Yes, Empty Trash",
+    cancelButtonText: "Cancel",
+    focusCancel: true,
+  });
+  return result.isConfirmed;
+}
+
+export function formatDisplayDate(value: string | undefined | null): string {
   if (!value) return "—";
   const parsed = new Date(`${value}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return value;
@@ -250,7 +423,7 @@ export function formatDisplayDate(value: string): string {
   });
 }
 
-export function formatDisplayDateTime(iso: string): string {
+export function formatDisplayDateTime(iso: string | undefined | null): string {
   if (!iso) return "—";
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
@@ -273,3 +446,17 @@ export function formatTime12h(hhmm: string): string {
   return `${hour12}:${mStr} ${suffix}`;
 }
 
+export function formatHoursMinutes(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  return `${hours}h ${minutes}m`;
+}
+
+export function formatClockHMS(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  const h = String(Math.floor(safe / 3600)).padStart(2, "0");
+  const m = String(Math.floor((safe % 3600) / 60)).padStart(2, "0");
+  const s = String(safe % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}

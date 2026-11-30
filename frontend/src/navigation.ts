@@ -335,6 +335,14 @@ export const navigation: NavigationSection[] = [
 
 export function findActiveSection(pathname: string): string | null {
   const path = pathname.replace(/\/+$/, "");
+  if (
+    path === "/task-management/achieved-tasks" ||
+    path.startsWith("/task-management/achieved-tasks/") ||
+    path === "/task-management/today-upcoming" ||
+    path.startsWith("/task-management/today-upcoming/")
+  ) {
+    return "tasks";
+  }
   return navigation.find(section => section.children?.some(page => page.route === path || path.startsWith(`${page.route}/`)))?.id ?? null;
 }
 

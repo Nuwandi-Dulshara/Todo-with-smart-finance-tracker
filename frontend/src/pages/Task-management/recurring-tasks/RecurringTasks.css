@@ -1,0 +1,102 @@
+.rec-interval-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rec-interval-row input {
+  max-width: 110px;
+}
+
+.rec-unit-pill {
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rec-weekday-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rec-day-chip {
+  min-width: 52px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--background-secondary);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rec-day-chip.is-selected {
+  background: rgba(121, 87, 255, 0.18);
+  border-color: var(--primary-light);
+  color: var(--primary-light);
+}
+
+.rec-preview-box {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+
+.rec-preview-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.rec-preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rec-scope-options {
+  display: grid;
+  gap: 10px;
+}
+
+.rec-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.rec-radio-card input[type="radio"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+
+.rec-radio-card strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.rec-gen-row {
+  justify-content: space-between;
+}
+

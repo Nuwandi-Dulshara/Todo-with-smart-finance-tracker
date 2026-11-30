@@ -6,7 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dashboard import CurrentUser, Database, PathId
-from app.models import DashboardTask, TaskCategory
+from app.models import DashboardTask, RecurringTask, TaskCategory, TaskHistoryEntry
 from app.schemas.task_categories import (
     CategoryCollection,
     CategoryResponse,
@@ -97,6 +97,7 @@ def update_category(
 ):
     lock_owner(db, user.id)
     category = owned_category(db, user.id, category_id)
+    old_name = category.name
     category.name = payload.name
     category.name_key = payload.name.casefold()
     category.description = payload.description
@@ -107,6 +108,22 @@ def update_category(
         )
         .values(category=payload.name)
     )
+    db.execute(
+        update(RecurringTask)
+        .where(
+            RecurringTask.user_id == user.id, RecurringTask.category_id == category_id
+        )
+        .values(category=payload.name)
+    )
+    if old_name != payload.name:
+        db.execute(
+            update(TaskHistoryEntry)
+            .where(
+                TaskHistoryEntry.user_id == user.id,
+                TaskHistoryEntry.category_name == old_name,
+            )
+            .values(category_name=payload.name)
+        )
     return save_category(db, category)
 
 
@@ -114,13 +131,21 @@ def update_category(
 def delete_category(category_id: PathId, user: CurrentUser, db: Database):
     lock_owner(db, user.id)
     category = owned_category(db, user.id, category_id)
-    if db.scalar(
+    has_task = db.scalar(
         select(DashboardTask.id)
         .where(
             DashboardTask.user_id == user.id, DashboardTask.category_id == category_id
         )
         .limit(1)
-    ):
+    )
+    has_recurring = db.scalar(
+        select(RecurringTask.id)
+        .where(
+            RecurringTask.user_id == user.id, RecurringTask.category_id == category_id
+        )
+        .limit(1)
+    )
+    if has_task or has_recurring:
         raise HTTPException(
             409, "This category is associated with tasks and cannot be deleted."
         )

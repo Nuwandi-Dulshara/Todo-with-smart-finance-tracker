@@ -1,5 +1,1 @@
-import AllTasks from "../all-tasks/AllTasks";
-
-export default function ArchivedTasks() {
-  return <AllTasks initialBucket="archived" />;
-}
+export { default } from "../achieved-tasks/AchievedTasks";

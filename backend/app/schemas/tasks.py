@@ -20,6 +20,7 @@ NoteContent = Annotated[str, Field(min_length=1, max_length=5000)]
 CategoryName = Annotated[str, Field(min_length=1, max_length=60)]
 Priority = Literal["Low", "Medium", "High", "Urgent"]
 TaskStatus = Literal["To Do", "In Progress", "On Hold", "Completed", "Cancelled"]
+KanbanStatus = Literal["To Do", "In Progress", "On Hold", "Completed"]
 TaskBucket = Literal["active", "archived", "deleted"]
 TaskSortField = Literal[
     "id",
@@ -29,6 +30,9 @@ TaskSortField = Literal[
     "status",
     "start_date",
     "due_date",
+    "completed_at",
+    "deleted_at",
+    "kanban_order",
     "created_at",
     "updated_at",
 ]
@@ -103,8 +107,16 @@ class NoteResponse(DashboardModel):
 
 class TaskHistoryResponse(DashboardModel):
     id: int
+    task_id: int | None = None
+    task_display_id: int = 0
+    task_name: str = ""
+    category_name: str = ""
+    activity_type: str = "Task Updated"
     action: str
     summary: str
+    previous_value: str = ""
+    new_value: str = ""
+    performed_by: str = "User"
     changes: dict[str, Any]
     created_at: str
 
@@ -196,6 +208,7 @@ class TaskPatch(DashboardModel):
         default=None, pattern=r"^(|([01][0-9]|2[0-3]):[0-5][0-9])$"
     )
     bucket: TaskBucket | None = None
+    kanban_order: int | None = Field(default=None, ge=0, le=10_000_000)
     subtasks: list[SubtaskInput] | None = Field(default=None, max_length=200)
     notes: list[NoteInput] | None = Field(default=None, max_length=200)
     tags: list[ShortText] | None = Field(default=None, max_length=50)
@@ -263,6 +276,7 @@ class TaskPatch(DashboardModel):
             "status",
             "due_time",
             "bucket",
+            "kanban_order",
             "subtasks",
             "notes",
             "tags",
@@ -287,6 +301,41 @@ class TaskPatch(DashboardModel):
         return self
 
 
+class KanbanMoveRequest(DashboardModel):
+    task_id: RecordId
+    status: KanbanStatus
+    ordered_ids: list[RecordId] = Field(default_factory=list, max_length=1000)
+
+
+class RescheduleRequest(DashboardModel):
+    start_date: date | None = None
+    due_date: date
+    due_time: str = Field(default="", pattern=r"^(|([01][0-9]|2[0-3]):[0-5][0-9])$")
+
+    @field_validator("start_date", "due_date", mode="before")
+    @classmethod
+    def empty_date(cls, value: Any) -> Any:
+        return None if value == "" else value
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.due_date is None:
+            raise ValueError("Due date is required.")
+        if self.start_date is not None and self.due_date < self.start_date:
+            raise ValueError("Due date cannot be earlier than start date.")
+        return self
+
+
+class AchievedBulkRequest(DashboardModel):
+    ids: list[RecordId] = Field(min_length=1, max_length=200)
+    action: Literal["archive", "unarchive", "reopen", "delete"]
+
+
+class DeletedBulkRequest(DashboardModel):
+    ids: list[RecordId] = Field(min_length=1, max_length=200)
+    action: Literal["restore", "permanent_delete"]
+
+
 class BulkUpdate(DashboardModel):
     ids: list[RecordId] = Field(min_length=1, max_length=200)
     changes: TaskPatch
@@ -304,11 +353,18 @@ class TaskResponse(DashboardModel):
     category: str
     priority: Priority
     status: TaskStatus
+    previous_status: str | None = None
+    previous_bucket: str | None = None
     start_date: date | None
     due_date: date | None
     due_time: str
     completed: bool
+    completed_at: str | None = None
+    is_archived: bool = False
     bucket: TaskBucket
+    kanban_order: int = 0
+    recurring_task_id: int | None = None
+    occurrence_date: date | None = None
     subtasks: list[SubtaskResponse]
     notes: list[NoteResponse]
     history: list[TaskHistoryResponse]
@@ -328,7 +384,7 @@ class TaskResponse(DashboardModel):
     created_at: str
     updated_at: str
 
-    @field_serializer("start_date", "due_date")
+    @field_serializer("start_date", "due_date", "occurrence_date")
     def serialize_date(self, value: date | None) -> str:
         return value.isoformat() if value else ""
 
@@ -345,3 +401,34 @@ class TaskCollection(DashboardModel):
     page: int
     page_size: int
     timer_id: int | None = None
+
+
+class ScheduleSummary(DashboardModel):
+    todays_tasks: int
+    upcoming_tasks: int
+    overdue_tasks: int
+    completed_today: int
+
+
+class ScheduleOverviewResponse(DashboardModel):
+    summary: ScheduleSummary
+    overdue: list[TaskResponse]
+    today: list[TaskResponse]
+    tomorrow: list[TaskResponse]
+    next_7_days: list[TaskResponse]
+    later: list[TaskResponse]
+
+
+class AchievedSummary(DashboardModel):
+    total_achieved: int
+    completed_today: int
+    completed_this_week: int
+    completed_this_month: int
+
+
+class AchievedCollection(DashboardModel):
+    summary: AchievedSummary
+    items: list[TaskResponse]
+    total: int
+    page: int
+    page_size: int
