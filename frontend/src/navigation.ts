@@ -32,7 +32,7 @@ export const navigation: NavigationSection[] = [
       {
         "title": "Today and Upcoming",
         "route": "/task-management/today-and-upcoming",
-        "module": "Task-management/today-and-upcoming/TodayAndUpcoming"
+        "module": "Task-management/today-upcoming/TodayUpcoming"
       },
       {
         "title": "Recurring Tasks",
@@ -47,7 +47,7 @@ export const navigation: NavigationSection[] = [
       {
         "title": "Archived Tasks",
         "route": "/task-management/archived-tasks",
-        "module": "Task-management/archived-tasks/ArchivedTasks"
+        "module": "Task-management/achieved-tasks/AchievedTasks"
       },
       {
         "title": "Deleted Tasks",
@@ -151,12 +151,12 @@ export const navigation: NavigationSection[] = [
       {
         "title": "Today and Upcoming",
         "route": "/calendar/today-and-upcoming",
-        "module": "Calendar-scheduling/today-and-upcoming/TodayAndUpcoming"
+        "module": "Calendar-scheduling/today-upcoming/TodayUpcoming"
       },
       {
         "title": "Reminders and Schedules",
         "route": "/calendar/reminders-and-schedules",
-        "module": "Calendar-scheduling/reminders-and-schedules/RemindersAndSchedules"
+        "module": "Calendar-scheduling/reminders-schedules/RemindersSchedules"
       }
     ]
   },
