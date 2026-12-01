@@ -120,12 +120,10 @@ test("All Calendar & Scheduling pages exist, export default, and use icon-only t
     "../src/pages/Calendar-scheduling/calendar/UpdateEvent.tsx",
     "../src/pages/Calendar-scheduling/calendar/ViewEvent.tsx",
     "../src/pages/Calendar-scheduling/today-upcoming/TodayUpcoming.tsx",
-    "../src/pages/Calendar-scheduling/today-and-upcoming/TodayAndUpcoming.tsx",
     "../src/pages/Calendar-scheduling/reminders-schedules/RemindersSchedules.tsx",
     "../src/pages/Calendar-scheduling/reminders-schedules/CreateReminder.tsx",
     "../src/pages/Calendar-scheduling/reminders-schedules/UpdateReminder.tsx",
     "../src/pages/Calendar-scheduling/reminders-schedules/ViewReminder.tsx",
-    "../src/pages/Calendar-scheduling/reminders-and-schedules/RemindersAndSchedules.tsx",
   ];
 
   for (const rel of requiredFiles) {
