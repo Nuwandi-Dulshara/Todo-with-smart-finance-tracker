@@ -46,11 +46,11 @@ import ViewBudget from "./pages/Finance-expense-management/budget-management/Vie
 import CreateRecurringTransaction from "./pages/Finance-expense-management/recurring-transactions/CreateRecurringTransaction";
 import UpdateRecurringTransaction from "./pages/Finance-expense-management/recurring-transactions/UpdateRecurringTransaction";
 import ViewRecurringTransaction from "./pages/Finance-expense-management/recurring-transactions/ViewRecurringTransaction";
-import BillsUpcoming from "./pages/Finance-expense-management/bills-upcoming/BillsUpcoming";
+import BillsUpcoming from "./pages/Finance-expense-management/bills-upcoming-transactions/BillsUpcomingTransactions";
 import CreateBill from "./pages/Finance-expense-management/bills-upcoming-transactions/CreateBill";
 import UpdateBill from "./pages/Finance-expense-management/bills-upcoming-transactions/UpdateBill";
 import ViewBill from "./pages/Finance-expense-management/bills-upcoming-transactions/ViewBill";
-import AchievedTransactions from "./pages/Finance-expense-management/achieved-transactions/AchievedTransactions";
+import AchievedTransactions from "./pages/Finance-expense-management/archived-transactions/ArchivedTransactions";
 import ViewAchievedTransaction from "./pages/Finance-expense-management/archived-transactions/ViewAchievedTransaction";
 import ViewDeletedTransaction from "./pages/Finance-expense-management/deleted-transactions/ViewDeletedTransaction";
 import ViewTransactionActivity from "./pages/Finance-expense-management/transaction-history/ViewTransactionActivity";
