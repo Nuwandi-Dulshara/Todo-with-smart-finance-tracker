@@ -304,7 +304,7 @@ def list_transactions(
         by_acc[acc_label] = q_money(by_acc[acc_label] + conv, prec)
 
     cat_sorted = sorted(by_cat.items(), key=lambda kv: kv[1], reverse=True)
-    top_cat_name, top_cat_amt = cat_sorted[0] if cat_sorted else ("—", ZERO)
+    top_cat_name, top_cat_amt = cat_sorted[0] if cat_sorted else ("â€”", ZERO)
 
     avg_inc = (
         q_money(tot_inc / Decimal(inc_cnt_for_avg), prec) if inc_cnt_for_avg else ZERO
@@ -872,6 +872,10 @@ def list_recurring_transactions(user: CurrentUser, db: Database):
 def create_recurring_transaction(
     payload: RecurringTransactionCreate, user: CurrentUser, db: Database
 ):
+    return persist_recurring_transaction(payload, user, db)
+
+
+def persist_recurring_transaction(payload, user, db, *, commit=True):
     lock_finance_owner(db, user.id)
     ensure_finance_defaults(db, user.id)
     currencies = get_currency_map(db, user.id)
@@ -942,10 +946,12 @@ def create_recurring_transaction(
         performed_by=user.full_name,
         when=now,
     )
-    db.commit()
-
-    # Catch up immediately if start_date <= today and Active
-    process_due_recurring_transactions(db, user.id)
+    if commit:
+        db.commit()
+        # Catch up immediately if start_date <= today and Active.
+        process_due_recurring_transactions(db, user.id)
+    else:
+        db.flush()
     db.refresh(rule)
     lookups = build_lookup_maps(db, user.id)
     return serialize_recurring_transaction(rule, lookups)

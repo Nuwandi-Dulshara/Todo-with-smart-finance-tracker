@@ -47,7 +47,7 @@ export class DashboardApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: string; body?: unknown; signal?: AbortSignal; requestKey?: string };
+type RequestOptions = { method?: string; body?: unknown; signal?: AbortSignal; requestKey?: string; timeoutMs?: number };
 
 export function formatApiErrorDetail(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
@@ -68,7 +68,7 @@ export async function apiRequest<T>(
   path = "",
   options: RequestOptions = {},
 ): Promise<T> {
-  const timeout = AbortSignal.timeout(15_000);
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? 15_000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   try {
     const response = await fetch(`${API_BASE}${path}`, {

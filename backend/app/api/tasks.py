@@ -63,6 +63,7 @@ def _persist_new_task(
     payload: TaskCreate,
     request_key: UUID | None = None,
     duplicate_source: int | None = None,
+    *, commit: bool = True,
 ) -> DashboardTask:
     lock_owner(db, user_id)
     validate_dependencies(db, user_id, payload.dependencies)
@@ -129,11 +130,11 @@ def _persist_new_task(
         created_at=now,
         updated_at=now,
     )
-    db.add(task)
     try:
-        db.flush()
+        with db.begin_nested():
+            db.add(task)
+            db.flush()
     except IntegrityError:
-        db.rollback()
         existing = db.scalar(query)
         if existing is not None:
             return existing
@@ -188,7 +189,10 @@ def _persist_new_task(
         new_value=task.title,
         performed_by=performer,
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return owned_task(db, user_id, task.id)
 
 
@@ -497,13 +501,20 @@ def update_task(
     user: CurrentUser,
     db: Database,
 ):
+    return apply_task_patch(task_id, payload, user, db)
+
+
+def apply_task_patch(task_id, payload, user, db, *, commit=True):
     lock_owner(db, user.id)
     task = owned_task(db, user.id, task_id)
     changes = category_values(db, user.id, patch_values(payload))
     if "dependencies" in changes:
         validate_dependencies(db, user.id, changes["dependencies"], task.id)
     change_task(db, task, changes, performed_by=actor_name(db, user.id))
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     refreshed = owned_task(db, user.id, task.id)
     totals = expense_totals(db, user.id, [refreshed.id])
     return response_task(refreshed, totals.get(refreshed.id, 0))

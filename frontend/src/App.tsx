@@ -1671,7 +1671,6 @@ function AIAssistant() {
 }
 
 // PRODUCT SHOWCASE
-// UPDATED: Tabs now open matching dashboard views
 
 function Showcase() {
   const [active, setActive] =
@@ -1685,7 +1684,6 @@ function Showcase() {
     { label: "Insights" },
   ];
 
-  // UPDATED: Maps showcase tabs to dashboard tabs
 
   const previewViews: ShowcaseTab[] = [
     "Tasks",
@@ -1748,7 +1746,6 @@ function Showcase() {
           ))}
         </div>
 
-        {/* UPDATED: SELECTED DASHBOARD VIEW */}
 
         <div className="showcase-window-wrap">
           <DashboardPreview
