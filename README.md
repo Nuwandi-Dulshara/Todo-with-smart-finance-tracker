@@ -9,8 +9,8 @@ Organix AI is a full-stack productivity, task, scheduling, and financial managem
 - **Task Management**: Task Categories, My Tasks (with subtasks, notes, and priorities), Kanban Board, Today & Upcoming, Recurring Tasks (background scheduler), Time Tracking (live timer + manual logs + analytics), Achieved Tasks, Deleted Tasks, and immutable Task History.
 - **Finance & Expense Management**: Multi-Currency Management & Converter, Transaction Categories, Accounts & Payment Methods (with atomic cross-currency transfers & balance reconciliation), All Transactions, Income & Expense Management (with receipt uploads & task linking), Budget Management, Recurring Transactions, Bills & Upcoming Obligations (partial & full payments), Achieved & Deleted Transactions, Transaction History, Financial Analytics, and Financial Reports (PDF, Excel `.xlsx`, and CSV exports).
 - **Calendar & Scheduling**: Monthly / Weekly / Daily / Agenda Calendar with drag-and-drop rescheduling and overlap lanes, Today & Upcoming (List & Timeline views across Overdue, Today, Tomorrow, Next 7 Days, Next 30 Days, Later, and Completed), Project Deadlines, Reminders & Schedules (recurring schedules, 6 snooze presets, pause/resume), and live In-App Notifications.
-
 - **AI & Smart Automation**: Local Ollama chat, receipt scanning with local OCR, scheduled automation rules, and recommendations based on workspace data.
+- **Task and Expenses Integration**: Allocate income and expenses across tasks, track task budgets and labour costs, and export project financial reports.
 
 ## Project Structure
 

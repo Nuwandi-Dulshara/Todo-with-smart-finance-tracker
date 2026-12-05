@@ -1,3 +1,4 @@
+import { budgetRoute, linkedRoute, money, useTaskFinance, type TaskRow } from "../../Task-expense-integration/taskFinance";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -49,6 +50,8 @@ export default function ViewTask() {
   const [togglingSubtask, setTogglingSubtask] = useState<number | null>(null);
   const actionLock = useRef(false);
   const mounted = useRef(true);
+
+  const taskFinance = useTaskFinance<TaskRow>(taskId ? `/tasks/${taskId}` : "");
 
   useEffect(() => {
     mounted.current = true;
@@ -263,6 +266,10 @@ export default function ViewTask() {
           <p>View full task information and update status or checklist items.</p>
         </div>
         <div className="at-detail-top-actions">
+          <Link className="dash-button dash-button-outline" to={`${linkedRoute}?task=${task.id}`}>
+            Linked transactions{taskFinance.data ? ` (${taskFinance.data.transactions.length})` : ""}
+          </Link>
+          <Link className="dash-button dash-button-outline" to={`${budgetRoute}?task=${task.id}`}>Task budget</Link>
           <Link className="dash-button dash-button-outline" to={TASKS_PATH}>
             <ArrowLeft size={17} />
             Back to My Tasks
@@ -329,6 +336,18 @@ export default function ViewTask() {
           {actionError}
         </div>
       )}
+
+      {taskFinance.data?.transactions.length ? (
+        <section className="dash-panel">
+          <h2>Linked transactions</h2>
+          <p>Income {money(taskFinance.data.income, taskFinance.data.currency)} / Expenses {money(taskFinance.data.expense, taskFinance.data.currency)}</p>
+          <ul>{taskFinance.data.transactions.map(item => <li key={item.transaction_id}>
+            <Link to={`/finance/${item.bucket === "archived" ? "archived-transactions" : "all-transactions"}/${item.transaction_id}`}>
+              {item.title} / {money(item.allocated, item.currency_code)}
+            </Link>
+          </li>)}</ul>
+        </section>
+      ) : null}
 
       <div className="at-detail-layout">
         <div className="dash-panel at-detail-card">

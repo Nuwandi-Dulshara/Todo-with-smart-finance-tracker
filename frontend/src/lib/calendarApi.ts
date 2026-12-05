@@ -167,6 +167,8 @@ type CalendarSourceType =
   | "task"
   | "subtask"
   | "project"
+  | "project_start"
+  | "task_budget"
   | "reminder"
   | "bill"
   | "recurring_tx"

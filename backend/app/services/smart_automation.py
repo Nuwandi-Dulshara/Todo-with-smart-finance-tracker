@@ -33,6 +33,7 @@ TRIGGERS = (
     "task_overdue",
     "transaction_created",
     "budget_limit_reached",
+    "task_budget_limit_reached",
     "bill_due",
     "recurring_transaction_due",
     "scheduled",
@@ -321,6 +322,38 @@ def event_candidates(db, rule, now):
                             "calendar_id": event.id,
                         },
                     )
+    elif trigger == "task_budget_limit_reached":
+        from app.models.task_finance import TaskBudget
+        from app.services.task_finance import task_data
+
+        ids = list(
+            db.scalars(
+                select(TaskBudget.task_id).where(
+                    TaskBudget.user_id == uid,
+                    TaskBudget.deleted.is_(False),
+                )
+            )
+        )
+        for item in task_data(db, uid, ids, respect_budget_period=True):
+            budget = item["budget"]
+            percentage = item["utilisation"]
+            threshold = (
+                Decimal(str(rule.condition.get("value")))
+                if rule.condition.get("field") == "budget_percentage"
+                else Decimal(100)
+            )
+            if budget and percentage is not None and percentage >= threshold:
+                yield (
+                    f"task-budget:{budget['id']}:{budget['end_date']}",
+                    {
+                        "title": item["title"],
+                        "task_id": item["id"],
+                        "budget_percentage": str(percentage),
+                        "task_category": item["category"],
+                        "priority": item["priority"],
+                        "status": item["status"],
+                    },
+                )
     else:
         for budget in evaluate_budgets_for_user(db, uid):
             if budget["status"] != "Active":

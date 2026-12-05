@@ -771,23 +771,32 @@ def expense_totals(
 ) -> dict[int, Decimal]:
     if task_ids is not None and not task_ids:
         return {}
-    conditions = [
-        DashboardTransaction.user_id == user_id,
-        DashboardTransaction.type == "expense",
-        DashboardTransaction.bucket != "deleted",
-        DashboardTransaction.status == "Completed",
-        DashboardTransaction.is_transfer.is_(False),
-        DashboardTransaction.task_id.is_not(None),
-    ]
-    if task_ids is not None:
-        conditions.append(DashboardTransaction.task_id.in_(task_ids))
-    return dict(
-        db.execute(
-            select(DashboardTransaction.task_id, func.sum(DashboardTransaction.amount))
-            .where(*conditions)
-            .group_by(DashboardTransaction.task_id)
-        ).all()
+    from app.services.finance.ledger import get_currency_map
+    from app.services.task_finance import (
+        allocation_offsets,
+        convert_allocation,
+        list_allocations,
     )
+
+    rows = [
+        row
+        for row in list_allocations(db, user_id, task_ids=task_ids)
+        if row[4].type == "expense" and row[4].status == "Completed"
+    ]
+    if not rows:
+        return {}
+    currencies = get_currency_map(db, user_id)
+    default = next(currency for currency in currencies.values() if currency.is_default)
+    offsets = allocation_offsets(
+        db, user_id, {tx.id for _, link_id, _, _, tx, _ in rows if link_id is not None}
+    )
+    totals = {}
+    for task_id, link_id, allocated, _, tx, _ in rows:
+        converted = convert_allocation(
+            tx, allocated, offsets.get(link_id, Decimal(0)), default.code, currencies
+        )
+        totals[task_id] = totals.get(task_id, Decimal(0)) + converted
+    return totals
 
 
 def response_task(task: DashboardTask, expenses: Decimal | int = 0) -> dict:

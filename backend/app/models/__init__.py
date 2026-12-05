@@ -20,6 +20,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+from app.models import ai_workspace as ai_workspace
+from app.models import task_finance as task_finance
 
 
 class User(Base):

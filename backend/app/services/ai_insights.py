@@ -353,6 +353,37 @@ def refresh_recommendations(db, user_id, snapshot):
             {"utilisation_percent": snapshot["budget_utilisation"]},
         )
 
+    from app.models.task_finance import TaskBudget
+    from app.services.task_finance import task_data
+
+    task_ids = list(
+        db.scalars(
+            select(TaskBudget.task_id).where(
+                TaskBudget.user_id == user_id,
+                TaskBudget.deleted.is_(False),
+            )
+        )
+    )
+    for budget_record in task_data(db, user_id, task_ids, respect_budget_period=True):
+        severity = budget_record["budget_status"]
+        if severity not in ("Near Budget Limit", "Budget Reached", "Over Budget"):
+            continue
+        budget = budget_record["budget"]
+        add(
+            f"task-budget:{budget['id']}:{budget['end_date']}:{severity}",
+            f"Review task budget: {budget_record['title']}",
+            "Finance",
+            "High" if severity == "Over Budget" else "Medium",
+            f"The calculated task budget status is {severity.lower()}.",
+            "Check the linked expenses, manual costs, and labour before making a budget adjustment.",
+            {
+                "task_id": budget_record["id"],
+                "currency": budget_record["currency"],
+                "budget": str(budget_record["amount"]),
+                "actual_cost": str(budget_record["actual"]),
+            },
+        )
+
     productivity = snapshot["productivity"]
     week = date.today().strftime("%G-W%V")
     constrained = [day for day in snapshot["calendar"] if not day["free_09_to_17"]]

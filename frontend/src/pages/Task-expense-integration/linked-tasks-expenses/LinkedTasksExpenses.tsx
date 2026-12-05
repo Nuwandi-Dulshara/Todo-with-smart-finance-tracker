@@ -1,3 +1,5 @@
+﻿import TaskFinanceIndex from "../TaskFinanceIndex";
+
 export default function LinkedTasksExpenses() {
-  return <h1>Linked Tasks and Expenses</h1>;
+  return <TaskFinanceIndex />;
 }

@@ -360,6 +360,10 @@ def list_projects(user: CurrentUser, db: Database):
 
 @router.post("/projects", response_model=WorkspaceProjectResponse, status_code=201)
 def create_project(payload: WorkspaceProjectCreate, user: CurrentUser, db: Database):
+    return persist_project(payload, user, db)
+
+
+def persist_project(payload, user, db, *, commit=True):
     lock_finance_owner(db, user.id)
     pkey = name_key(payload.name)
     dup = db.scalar(
@@ -386,7 +390,10 @@ def create_project(payload: WorkspaceProjectCreate, user: CurrentUser, db: Datab
         updated_at=now,
     )
     db.add(proj)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return serialize_project(proj)
 
 
@@ -397,6 +404,10 @@ def update_project(
     user: CurrentUser,
     db: Database,
 ):
+    return patch_project(project_id, payload, user, db)
+
+
+def patch_project(project_id, payload, user, db, *, commit=True):
     lock_finance_owner(db, user.id)
     proj = db.scalar(
         select(WorkspaceProject).where(
@@ -437,7 +448,10 @@ def update_project(
         proj.status = payload.status
         proj.completed_at = datetime.now(UTC) if payload.status == "Completed" else None
     proj.updated_at = datetime.now(UTC)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return serialize_project(proj)
 
 

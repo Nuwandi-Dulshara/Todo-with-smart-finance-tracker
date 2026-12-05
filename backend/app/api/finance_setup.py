@@ -634,6 +634,26 @@ def delete_currency(currency_id: PathId, user: CurrentUser, db: Database):
             409,
             f"Currency '{code}' is used by existing accounts, transactions, budgets, or bills. Set it to Inactive instead.",
         )
+    from app.models.task_finance import ProjectFinanceSettings, TaskBudget, TaskCost
+
+    for model, condition in (
+        (
+            TaskBudget,
+            (TaskBudget.currency_code == code)
+            | (TaskBudget.hourly_currency_code == code),
+        ),
+        (TaskCost, TaskCost.currency_code == code),
+        (ProjectFinanceSettings, ProjectFinanceSettings.currency_code == code),
+    ):
+        if (
+            db.scalar(
+                select(model.id).where(model.user_id == user.id, condition).limit(1)
+            )
+            is not None
+        ):
+            raise HTTPException(
+                409, "This currency is used by task or project finance records."
+            )
     db.delete(curr)
     db.commit()
 

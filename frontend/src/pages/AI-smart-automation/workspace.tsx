@@ -30,9 +30,9 @@ export function Pagination({ page, total, size, select }: {
   page: number; total: number; size: number; select: (page: number) => void;
 }) {
   return <div className="ai-actions ai-pagination">
-    <button disabled={page <= 1} onClick={() => select(page - 1)}>Previous</button>
+    <button type="button" disabled={page <= 1} onClick={() => select(page - 1)}>Previous</button>
     <span>Page {page} of {Math.max(1, Math.ceil(total / size))}</span>
-    <button disabled={page * size >= total} onClick={() => select(page + 1)}>Next</button>
+    <button type="button" disabled={page * size >= total} onClick={() => select(page + 1)}>Next</button>
   </div>;
 }
 

@@ -1355,6 +1355,11 @@ def update_finance_transaction(
         )
 
     lock_finance_owner(db, user_id)
+    from app.services.task_finance import validate_finance_edit
+
+    db.refresh(tx)
+    validate_finance_edit(db, tx, changes)
+
     default_curr = ensure_finance_defaults(db, user_id)
     currencies = get_currency_map(db, user_id)
     now = datetime.now(UTC)
