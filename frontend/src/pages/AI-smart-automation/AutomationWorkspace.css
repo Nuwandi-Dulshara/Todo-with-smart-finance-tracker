@@ -68,3 +68,9 @@
 
 .ai-workspace .ai-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; min-height: 0; overflow: hidden; clip-path: inset(50%); }
 .ai-workspace .ai-button:focus-within { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+@media print {
+  body:has(#project-print-report) * { visibility: hidden; }
+  #project-print-report, #project-print-report * { visibility: visible; }
+  #project-print-report { position: absolute; inset: 0 0 auto; color: black; background: white; }
+  #project-print-report button { display: none; }
+}

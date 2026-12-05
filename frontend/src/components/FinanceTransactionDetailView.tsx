@@ -1,3 +1,4 @@
+import { linkedRoute, money, useTaskFinance } from "../pages/Task-expense-integration/taskFinance";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -41,6 +42,10 @@ export default function FinanceTransactionDetailView({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+
+  const linked = useTaskFinance<{ task_id: number; id: number | null; title: string; amount: number; currency_code: string }[]>(
+    transactionId ? `/transactions/${transactionId}/allocations` : "",
+  );
 
   useEffect(() => {
     if (!transactionId) return;
@@ -329,6 +334,10 @@ export default function FinanceTransactionDetailView({
               <span>Reference Number</span>
               <strong>{tx.referenceNumber || "—"}</strong>
             </div>
+            {linked.data?.filter(item => item.id !== null).map(item => <div key={item.id} className="fin-detail-field">
+              <span>Task allocation</span>
+              <Link to={`${linkedRoute}?task=${item.task_id}`}>{item.title} ? {money(item.amount, item.currency_code)}</Link>
+            </div>)}
             {tx.taskId && (
               <div className="fin-detail-item">
                 <span>Linked Task</span>

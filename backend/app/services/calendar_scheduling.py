@@ -1,4 +1,5 @@
 from calendar import monthrange
+from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -676,6 +677,109 @@ def build_unified_calendar_feed(
             }
         )
 
+    from app.models.task_finance import ProjectFinanceSettings, ProjectTask, TaskBudget
+
+    memberships = defaultdict(list)
+    for membership in db.scalars(
+        select(ProjectTask).where(ProjectTask.user_id == user_id)
+    ):
+        if membership.project_id in projects:
+            memberships[membership.task_id].append(membership.project_id)
+
+    def financial_date(
+        source, record_id, day, title, kind, category_name, details, view, project=None
+    ):
+        if not day or not start_date <= day <= end_date:
+            return
+        push(
+            {
+                "uid": f"{source}:{record_id}",
+                "id": record_id,
+                "source_type": source,
+                "title": title,
+                "event_type": kind,
+                "description": details,
+                "category": category_name,
+                "project_id": project.id if project else None,
+                "project_name": project.name if project else "",
+                "start_date": day.isoformat(),
+                "end_date": day.isoformat(),
+                "start_time": "",
+                "end_time": "",
+                "all_day": True,
+                "color": EVENT_TYPE_COLORS[kind],
+                "priority": "Medium",
+                "status": "Scheduled",
+                "is_completed": False,
+                "is_overdue": day < today,
+                "section": _section_for_date(day, today, False),
+                "amount": None,
+                "currency_symbol": rep_symbol,
+                "view_route": view,
+                "edit_route": None,
+                "can_drag": False,
+                "can_edit": False,
+                "can_reschedule": False,
+                "can_complete": False,
+                "can_delete": False,
+            }
+        )
+
+    settings = db.scalars(
+        select(ProjectFinanceSettings).where(
+            ProjectFinanceSettings.user_id == user_id,
+            ProjectFinanceSettings.archived.is_(False),
+        )
+    )
+    for setting in settings:
+        proj = projects.get(setting.project_id)
+        if proj and proj.status != "Cancelled":
+            financial_date(
+                "project_start",
+                proj.id,
+                setting.start_date,
+                f"Project Start: {proj.name}",
+                "Project Deadlines",
+                "Project",
+                proj.description,
+                f"/task-expense-integration/project-financial-insights?project={proj.id}",
+                proj,
+            )
+    active_budgets = db.execute(
+        select(TaskBudget, DashboardTask)
+        .join(
+            DashboardTask,
+            DashboardTask.id == TaskBudget.task_id,
+        )
+        .where(
+            TaskBudget.user_id == user_id,
+            DashboardTask.user_id == user_id,
+            TaskBudget.deleted.is_(False),
+            DashboardTask.bucket == "active",
+            TaskBudget.end_date.between(start_date, end_date),
+        )
+    )
+    for budget, task in active_budgets:
+        linked_projects = memberships[task.id]
+        entry_project = (
+            projects.get(project_id)
+            if project_id in linked_projects
+            else projects.get(linked_projects[0])
+            if linked_projects
+            else None
+        )
+        financial_date(
+            "task_budget",
+            budget.id,
+            budget.end_date,
+            f"Budget Ends: {budget.name}",
+            "Tasks",
+            "Task Budget",
+            budget.description,
+            f"/task-expense-integration/task-budget-cost-tracking?task={task.id}",
+            entry_project,
+        )
+
     # 3. Tasks & Subtasks from Task Management
     tasks = db.scalars(
         select(DashboardTask)
@@ -691,7 +795,13 @@ def build_unified_calendar_feed(
             continue
         if sched_d < start_date or sched_d > end_date:
             continue
-        raw_proj_id = (t.details or {}).get("project_id")
+        task_projects = memberships[t.id]
+        raw_proj_id = (
+            project_id
+            if project_id in task_projects
+            else (t.details or {}).get("project_id")
+            or (task_projects[0] if task_projects else None)
+        )
         proj_obj = projects.get(int(raw_proj_id)) if raw_proj_id else None
         is_comp = t.status == "Completed" or bool(t.completed)
         is_over = not is_comp and t.due_date is not None and t.due_date < today

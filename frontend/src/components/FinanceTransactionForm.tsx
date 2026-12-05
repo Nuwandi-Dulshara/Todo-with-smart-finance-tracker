@@ -10,12 +10,14 @@ import {
   type FinanceBootstrap,
   type FinanceTransactionItem,
 } from "../lib/financeApi";
+import { apiRequest } from "../lib/dashboardApi";
 import "../pages/Finance-expense-management/Finance.css";
 
 type Props = {
   mode: "create" | "edit";
   fixedType?: "income" | "expense";
   transactionId?: number | null;
+  linkedTaskId?: number;
   pageTitle: string;
   pageSubtitle: string;
   backRoute: string;
@@ -25,11 +27,13 @@ export default function FinanceTransactionForm({
   mode,
   fixedType,
   transactionId,
+  linkedTaskId,
   pageTitle,
   pageSubtitle,
   backRoute,
 }: Props) {
   const navigate = useNavigate();
+  const [requestId] = useState(() => crypto.randomUUID());
   const [boot, setBoot] = useState<FinanceBootstrap | null>(null);
   const [loadedTx, setLoadedTx] = useState<FinanceTransactionItem | null>(null);
 
@@ -196,6 +200,11 @@ export default function FinanceTransactionForm({
         await financeRequest(`/transactions/${transactionId}`, {
           method: "PATCH",
           body: payload,
+        });
+      } else if (linkedTaskId) {
+        await apiRequest("/task-finance/linked-transactions", {
+          method: "POST",
+          body: { task_id: linkedTaskId, transaction: { ...payload, taskId: null }, request_id: requestId },
         });
       } else {
         await financeRequest("/transactions", {
@@ -443,7 +452,7 @@ export default function FinanceTransactionForm({
               />
             </div>
 
-            {type === "expense" && (
+            {type === "expense" && !linkedTaskId && (
               <div className="at-field">
                 <label htmlFor="tx-task">Linked Task (Task & Expense Sync)</label>
                 <select

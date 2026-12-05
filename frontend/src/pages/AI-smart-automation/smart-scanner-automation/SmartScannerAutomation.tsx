@@ -1,3 +1,5 @@
+import { TaskPicker } from "../../Task-expense-integration/FinanceWorkspace";
+import { useTaskFinance, type TaskRow } from "../../Task-expense-integration/taskFinance";
 import { useState } from "react";
 import { Camera, Plus, Upload } from "lucide-react";
 import { Feedback, Field, Header, Metrics, Pagination, RecordOption, Table, Tabs } from "../workspace";
@@ -7,7 +9,7 @@ import RuleForm, { type Rule } from "./RuleForm";
 type Review = {
   document_type: string; merchant: string; type: string; date: string; amount: string;
   tax: string; currency_code: string; category_id?: number | null; account_id?: number | null;
-  payment_method_id?: number | null; description: string; payment_hint: string; purchased_items: string;
+  payment_method_id?: number | null; task_id?: number | null; description: string; payment_hint: string; purchased_items: string;
 };
 type Scan = {
   id: number; name: string; status: string; retryable: boolean; error: string; attachment_id: number;
@@ -36,6 +38,7 @@ function ReviewForm({ scan, options, save, convert, busy }: {
   function set<K extends keyof Review>(key: K, value: Review[K]) {
     setData(current => ({ ...current, [key]: value }));
   }
+  const linkedTask = useTaskFinance<TaskRow>(data.task_id ? `/tasks/${data.task_id}` : "");
   const readonly = scan.status !== "Pending Review";
   return <form className="ai-stack" onSubmit={event => {
     event.preventDefault();
@@ -59,6 +62,14 @@ function ReviewForm({ scan, options, save, convert, busy }: {
       <Field name="Description"><textarea value={data.description} maxLength={5000} onChange={event => set("description", event.target.value)} /></Field>
       <Field name="Purchased Items"><textarea value={data.purchased_items} maxLength={5000} onChange={event => set("purchased_items", event.target.value)} /></Field>
     </fieldset>
+    <details className="ai-detail">
+      <summary>Linked task{linkedTask.data ? ` ? ${linkedTask.data.title}` : ""}</summary>
+      {!readonly && <div className="ai-stack">
+        <TaskPicker selected={data.task_id ?? undefined} select={task => set("task_id", task.id)} />
+        {data.task_id && <button type="button" onClick={() => set("task_id", null)}>Clear linked task</button>}
+      </div>}
+    </details>
+
     {scan.duplicates.length > 0 && <p className="ai-feedback" role="status">Possible duplicate: {scan.duplicates.map(item => `#${item.id} ${item.title}`).join(", ")}</p>}
     {scan.text && <details className="ai-detail"><summary>OCR text</summary><pre>{scan.text}</pre></details>}
     {!readonly && <div className="ai-actions">

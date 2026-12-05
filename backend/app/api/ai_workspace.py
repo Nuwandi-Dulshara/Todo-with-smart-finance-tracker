@@ -16,6 +16,7 @@ from app.api.auth import get_current_user
 from app.api.finance_setup import _storage_dir
 from app.db.database import get_db
 from app.models import (
+    DashboardTask,
     DashboardTransaction,
     FinanceAccount,
     FinanceAttachment,
@@ -33,6 +34,7 @@ from app.models.ai_workspace import (
     SavingsGoal,
     ScannedDocument,
 )
+from app.models.task_finance import TaskAllocation
 from app.schemas.finance import FinanceTransactionCreate
 from app.services.ai_assistant import (
     ACTION_MODELS,
@@ -63,6 +65,8 @@ from app.services.smart_automation import (
     perform_run,
     validate_rule,
 )
+from app.services.task_finance import audit
+from app.services.task_finance import public as public_task_finance
 
 router = APIRouter(prefix="/api/v1/ai", tags=["ai-workspace"])
 CurrentUser = Annotated[User, Depends(get_current_user)]
@@ -114,6 +118,7 @@ class ScanReview(Input):
     account_id: int | None = Field(default=None, gt=0)
     description: str = Field(default="", max_length=5000)
     payment_hint: str = Field(default="", max_length=100)
+    task_id: int | None = Field(default=None, gt=0, le=2147483647)
     purchased_items: str = Field(default="", max_length=5000)
 
 
@@ -588,6 +593,10 @@ def edit_scan(record_id: int, payload: ScanReview, user: CurrentUser, db: Databa
         owned(db, FinanceAccount, user.id, payload.account_id)
     if payload.payment_method_id is not None:
         owned(db, PaymentMethod, user.id, payload.payment_method_id)
+    if payload.task_id:
+        linked_task = owned(db, DashboardTask, user.id, payload.task_id)
+        if linked_task.bucket != "active":
+            raise HTTPException(409, "Select an active task.")
     row.name, row.data = payload.name, payload.model_dump(exclude={"name"})
     db.commit()
     return scan_details(db, row)
@@ -669,6 +678,27 @@ def convert_scan(
         request_key=uuid5(NAMESPACE_URL, f"scan:{row.id}"),
         performed_by=user.full_name,
     )
+    if data.get("task_id"):
+        linked_task = owned(db, DashboardTask, user.id, data["task_id"])
+        if linked_task.bucket != "active":
+            raise HTTPException(409, "The linked task is no longer active.")
+        allocation = TaskAllocation(
+            user_id=user.id,
+            task_id=linked_task.id,
+            transaction_id=record.id,
+            amount=record.amount,
+        )
+        db.add(allocation)
+        db.flush()
+        audit(
+            db,
+            user.id,
+            linked_task.id,
+            "allocation",
+            allocation.id,
+            "created",
+            current=public_task_finance(allocation),
+        )
     row.transaction_id, row.status = record.id, "Completed"
     db.commit()
     return scan_details(db, row)
@@ -965,8 +995,6 @@ def change_recommendation(
             raise HTTPException(422, "Confirm before applying this recommendation.")
         if action:
             if row.dedupe_key.startswith("overdue:"):
-                from app.models import DashboardTask
-
                 task = owned(db, DashboardTask, user.id, action["record_id"])
                 original = row.data["supporting_data"]["due_date"]
                 if (

@@ -22,6 +22,8 @@ type ReminderFormProps = {
   mode: "create" | "edit";
   initialReminder?: ScheduleReminderItem;
   returnTo?: string;
+  linkedProjectId?: number;
+  linkedTaskId?: number;
 };
 
 type LinkedType = "task" | "project" | "bill" | "transaction" | "budget" | "";
@@ -38,13 +40,15 @@ function defaultLinkedTypeForReminderType(rType: ReminderType): LinkedType {
 export default function ReminderForm({
   mode,
   initialReminder,
+  linkedProjectId,
+  linkedTaskId,
   returnTo = "/calendar/reminders-and-schedules",
 }: ReminderFormProps) {
   const navigate = useNavigate();
 
   const [name, setName] = useState(initialReminder?.name || "");
   const [reminderType, setReminderType] = useState<ReminderType>(
-    initialReminder?.reminderType || "Personal Reminder",
+    initialReminder?.reminderType || (linkedProjectId ? "Project Reminder" : linkedTaskId ? "Task Reminder" : "Personal Reminder"),
   );
   const [description, setDescription] = useState(
     initialReminder?.description || "",
@@ -61,13 +65,13 @@ export default function ReminderForm({
   const [linkedRecordType, setLinkedRecordType] = useState<LinkedType>(
     (initialReminder?.linkedRecordType === "event"
       ? ""
-      : initialReminder?.linkedRecordType) || "",
+      : initialReminder?.linkedRecordType) || (linkedProjectId ? "project" : linkedTaskId ? "task" : ""),
   );
   const [linkedRecordId, setLinkedRecordId] = useState(
     initialReminder?.linkedRecordId &&
       initialReminder?.linkedRecordType !== "event"
       ? String(initialReminder.linkedRecordId)
-      : "",
+      : String(linkedProjectId ?? linkedTaskId ?? ""),
   );
   const [frequency, setFrequency] = useState<ReminderFrequency>(
     initialReminder?.frequency || "Once",

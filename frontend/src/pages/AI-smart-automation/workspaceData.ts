@@ -33,17 +33,17 @@ export function query(filters: Record<string, string | number>) {
   return `?${parameters}`;
 }
 
-export function useResource<T>(path: string, revision = 0) {
+export function useResource<T>(path: string, revision = 0, request = aiRequest) {
   const [state, setState] = useState<{ path: string; revision: number; data?: T; error?: string }>();
   useEffect(() => {
     if (!path) return;
     let active = true;
-    aiRequest<T>(path).then(
+    request<T>(path).then(
       data => { if (active) setState({ path, revision, data }); },
       error => { if (active) setState({ path, revision, error: errorMessage(error) }); },
     );
     return () => { active = false; };
-  }, [path, revision]);
+  }, [path, revision, request]);
   const current = path && state?.path === path && state.revision === revision ? state : undefined;
   return { data: current?.data, error: current?.error, loading: Boolean(path && !current) };
 }

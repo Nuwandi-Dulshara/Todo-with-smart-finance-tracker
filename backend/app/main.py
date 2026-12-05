@@ -16,6 +16,7 @@ from app.api.finance_operations import router as finance_operations_router
 from app.api.finance_setup import router as finance_setup_router
 from app.api.recurring_tasks import router as recurring_tasks_router
 from app.api.task_categories import router as task_categories_router
+from app.api.task_finance import router as task_finance_router
 from app.api.task_history import router as task_history_router
 from app.api.tasks import router as tasks_router
 from app.api.time_tracking import router as time_tracking_router
@@ -25,11 +26,13 @@ from app.services.calendar_scheduling import process_due_reminders_and_notificat
 from app.services.finance.recurrence import process_due_recurring_transactions
 from app.services.recurring_tasks import process_due_recurring_tasks
 from app.services.smart_automation import process_automations
+from app.services.task_finance import budget_alerts, project_cost_alerts
 
 logger = logging.getLogger(__name__)
 
 
 async def _recurrence_worker_loop() -> None:
+    cycles = 0
     while True:
         try:
             with SessionLocal() as db:
@@ -38,8 +41,14 @@ async def _recurrence_worker_loop() -> None:
                 process_due_reminders_and_notifications(db)
             with SessionLocal() as db:
                 process_automations(db)
+            with SessionLocal() as db:
+                budget_alerts(db)
+            if cycles % 10 == 0:
+                with SessionLocal() as db:
+                    project_cost_alerts(db)
         except SQLAlchemyError as exc:
             logger.warning("Recurring worker skipped cycle: %s", exc)
+        cycles += 1
         await asyncio.sleep(30)
 
 
@@ -98,6 +107,7 @@ app.include_router(task_categories_router)
 app.include_router(recurring_tasks_router)
 app.include_router(time_tracking_router)
 app.include_router(task_history_router)
+app.include_router(task_finance_router)
 
 
 @app.exception_handler(SQLAlchemyError)

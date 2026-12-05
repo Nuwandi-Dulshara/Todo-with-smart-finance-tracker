@@ -322,8 +322,47 @@ def workspace_context(db, user_id, today: date, timezone: str):
     task_categories = db.scalars(
         select(TaskCategory).where(TaskCategory.user_id == user_id).limit(30)
     )
+    from app.models import WorkspaceProject
+    from app.models.task_finance import ProjectTask
+    from app.services.task_finance import task_data
+
+    top_tasks = list(tasks_data)
+    membership = list(
+        db.execute(
+            select(ProjectTask.task_id, WorkspaceProject.name)
+            .join(
+                WorkspaceProject,
+                WorkspaceProject.id == ProjectTask.project_id,
+            )
+            .where(ProjectTask.user_id == user_id, WorkspaceProject.user_id == user_id)
+        )
+    )
+    finance_tasks = task_data(
+        db,
+        user_id,
+        sorted({task.id for task in top_tasks} | {row[0] for row in membership}),
+        currency=metrics["finance"]["reporting_currency"],
+    )
+    financial_context = [
+        {
+            key: row[key]
+            for key in (
+                "id",
+                "title",
+                "currency",
+                "amount",
+                "expense",
+                "income",
+                "actual",
+                "remaining",
+            )
+        }
+        | {"projects": [name for task_id, name in membership if task_id == row["id"]]}
+        for row in finance_tasks
+    ]
     return {
         "today": today,
+        "task_finance": financial_context[:45],
         "week_to_date_productivity": {
             "completed": sum(
                 count
@@ -343,7 +382,7 @@ def workspace_context(db, user_id, today: date, timezone: str):
         ],
         "tasks": [
             [t.id, t.title, t.due_date, t.due_time, t.priority, t.status]
-            for t in tasks_data
+            for t in top_tasks
         ],
         "events": [
             [e.title, e.start_date, e.start_time, e.end_date, e.end_time, e.all_day]
