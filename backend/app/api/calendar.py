@@ -518,6 +518,10 @@ def list_events(user: CurrentUser, db: Database):
 
 @router.post("/events", response_model=CalendarEventResponse, status_code=201)
 def create_event(payload: CalendarEventCreate, user: CurrentUser, db: Database):
+    return persist_event(payload, user, db)
+
+
+def persist_event(payload, user, db, *, commit=True):
     lock_finance_owner(db, user.id)
     _validate_owned_links(
         db,
@@ -562,7 +566,10 @@ def create_event(payload: CalendarEventCreate, user: CurrentUser, db: Database):
     db.add(ev)
     db.flush()
     sync_event_companion_reminder(db, ev)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     tasks_map, projects_map, txs_map = _load_event_maps(db, user.id)
     return _serialize_event(ev, tasks_map, projects_map, txs_map)
 
@@ -843,6 +850,10 @@ def _validate_reminder_linked_record(
 
 @router.post("/reminders", response_model=ScheduleReminderResponse, status_code=201)
 def create_reminder(payload: ScheduleReminderCreate, user: CurrentUser, db: Database):
+    return persist_reminder(payload, user, db)
+
+
+def persist_reminder(payload, user, db, *, commit=True):
     lock_finance_owner(db, user.id)
     _validate_reminder_linked_record(
         db, user.id, payload.linked_record_type, payload.linked_record_id
@@ -882,8 +893,12 @@ def create_reminder(payload: ScheduleReminderCreate, user: CurrentUser, db: Data
         updated_at=now,
     )
     db.add(rem)
-    db.commit()
-    process_due_reminders_and_notifications(db, user.id)
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    if commit:
+        process_due_reminders_and_notifications(db, user.id)
     db.refresh(rem)
     return _serialize_reminder(rem, _load_reminder_maps(db, user.id))
 

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.ai_workspace import router as ai_workspace_router
 from app.api.auth import router as auth_router
 from app.api.calendar import router as calendar_router
 from app.api.dashboard import router as dashboard_router
@@ -23,6 +24,7 @@ from app.db.database import SessionLocal, get_db
 from app.services.calendar_scheduling import process_due_reminders_and_notifications
 from app.services.finance.recurrence import process_due_recurring_transactions
 from app.services.recurring_tasks import process_due_recurring_tasks
+from app.services.smart_automation import process_automations
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,8 @@ async def _recurrence_worker_loop() -> None:
                 process_due_recurring_tasks(db)
                 process_due_recurring_transactions(db)
                 process_due_reminders_and_notifications(db)
+            with SessionLocal() as db:
+                process_automations(db)
         except SQLAlchemyError as exc:
             logger.warning("Recurring worker skipped cycle: %s", exc)
         await asyncio.sleep(30)
@@ -84,6 +88,7 @@ app.add_middleware(
 
 
 app.include_router(auth_router)
+app.include_router(ai_workspace_router)
 app.include_router(dashboard_router)
 app.include_router(calendar_router)
 app.include_router(finance_setup_router)
