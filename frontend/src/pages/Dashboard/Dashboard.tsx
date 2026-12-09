@@ -1,3 +1,4 @@
+import { formatMinorMoney } from "../../lib/personalFinanceMoney";
 import { useTaskCategoryOptions } from "../../lib/useTaskCategoryOptions";
 import { useWorkspace } from "../../layouts/WorkspaceContext";
 
@@ -8,7 +9,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Activity,
   AlertCircle,
@@ -37,20 +38,14 @@ import {
 import "../Dashboard.css";
 import { dateKey, subscribeLocalDate, sumAmounts, subtractAmounts } from "../../lib/dashboardUtils";
 import {
-  dashboardRequest, DashboardApiError, defaultWidgets,
+  apiRequest, dashboardRequest, DashboardApiError, defaultWidgets,
   type DashboardData, type DashboardUser, type Task, type TaskPriority,
   type Transaction, type TransactionType, type WidgetKey, type WidgetSettings,
 } from "../../lib/dashboardApi";
 
-/* =========================================================
-   TYPES
-========================================================= */
 
 type ModalType = "task" | "transaction" | "budget" | null;
 
-/* =========================================================
-   HELPERS
-========================================================= */
 
 const today = () => dateKey(new Date());
 
@@ -153,9 +148,6 @@ function PriorityBadge({ priority }: { priority: TaskPriority }) {
   );
 }
 
-/* =========================================================
-   MAIN DASHBOARD
-========================================================= */
 
 export default function Dashboard() {
   const { categories, error: categoryError, retry: retryCategories } = useTaskCategoryOptions();
@@ -480,7 +472,6 @@ export default function Dashboard() {
 
   return (
     <div className="organix-dashboard">
-      {/* MAIN */}
       <div className="dash-content-area">
         <header className="dash-topbar">
           <div className="dash-topbar-left">
@@ -535,7 +526,6 @@ export default function Dashboard() {
         </header>
 
         <main className="dash-main" id="overview">
-          {/* WELCOME */}
           <div className="dash-page-heading">
             <div>
               <span className="dash-page-eyebrow">{fullDate}</span>
@@ -581,7 +571,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* OVERVIEW STATS */}
           {(widgets.tasks || widgets.finances) && (
             <div className="dash-stat-grid">
               {widgets.tasks && (
@@ -669,7 +658,8 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* BUDGET AND BALANCE */}
+          {widgets.finances && <PersonalFinanceOverview />}
+
           {widgets.finances && (
             <div className="dash-finance-grid">
               <Panel
@@ -760,7 +750,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* TASKS AND TRANSACTIONS */}
           {(widgets.priorities || widgets.transactions) && (
             <div className="dash-two-column">
               {widgets.priorities && (
@@ -896,7 +885,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* DEADLINES AND INSIGHTS */}
           {(widgets.deadlines || widgets.insights) && (
             <div className="dash-two-column">
               {widgets.deadlines && (
@@ -1032,7 +1020,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* WEEKLY REPORT */}
           {widgets.weekly && (
             <Panel
               id="weekly"
@@ -1112,7 +1099,6 @@ export default function Dashboard() {
             </Panel>
           )}
 
-          {/* LINKED EXPENSES AND ACTIVITY */}
           {(widgets.linked || widgets.activity) && (
             <div className="dash-two-column">
               {widgets.linked && (
@@ -1201,7 +1187,6 @@ export default function Dashboard() {
         </main>
       </div>
 
-      {/* WIDGET SETTINGS */}
       {widgetPanelOpen && (
         <div
           className="dash-modal-backdrop"
@@ -1274,7 +1259,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* CREATE / EDIT MODALS */}
       {modal && (
         <div
           className="dash-modal-backdrop"
@@ -1612,4 +1596,43 @@ export default function Dashboard() {
       )}
     </div>
   );
+}
+
+type PersonalFinanceTotal = {
+  kind: "savings" | "loans" | "groups";
+  currency: string;
+  precision: number;
+  total: number;
+  receivables: number;
+  liabilities: number;
+};
+
+const personalFinanceLinks = {
+  savings: ["Savings Goals", "savings-goals"],
+  loans: ["Lending and Borrowing", "lending-borrowing"],
+  groups: ["Split and Shared Expenses", "split-shared-expenses"],
+};
+
+function PersonalFinanceOverview() {
+  const [totals, setTotals] = useState<PersonalFinanceTotal[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest<PersonalFinanceTotal[]>("/personal-finance/overview", { signal: controller.signal }).then(rows => {
+      if (!controller.signal.aborted) setTotals(rows);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  if (!totals.length) return null;
+  return <Panel title="Savings, lending and shared finance" subtitle="Balances shown in their original currencies">
+    <ul>{totals.map(row => {
+      const [label, route] = personalFinanceLinks[row.kind];
+      const display = (amount: number) => formatMinorMoney(row.currency, amount, row.precision);
+      return <li key={row.kind + row.currency + row.precision}>
+        <Link to={"/savings-lending-shared-finance/" + route}>{label}</Link>{" · "}
+        {row.kind === "loans" ? display(row.receivables) + " receivable · " + display(row.liabilities) + " payable"
+          : display(row.total) + (row.kind === "savings" ? " saved" : " in owned group expenses")}
+      </li>;
+    })}</ul>
+  </Panel>;
 }

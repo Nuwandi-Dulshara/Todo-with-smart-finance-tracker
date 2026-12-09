@@ -1,0 +1,27 @@
+.pf { display: grid; gap: 20px; }
+.pf-header, .pf-card-heading, .pf-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pf-header, .pf-card-heading { justify-content: space-between; }
+.pf-header h1, .pf-card-heading h2 { margin: 0; }
+.pf-header p { margin: 6px 0 0; }
+.pf-panel { padding: 20px; min-width: 0; overflow-wrap: anywhere; }
+.pf-cards, .pf-fields { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.pf-field, .pf-member { display: grid; gap: 6px; min-width: 0; }
+.pf-field :is(input, select, textarea) {
+  color: inherit;
+  background: var(--bg-secondary, transparent);
+  border: 1px solid var(--border-color, currentColor);
+  border-radius: 8px;
+  font: inherit;
+  padding: 9px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pf-field select { color-scheme: light dark; }
+.pf fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pf form .pf-actions { margin-top: 16px; }
+.pf progress { width: 100%; accent-color: #6366f1; }
+.pf-error { color: #dc2626; }
+
+.pf-chart { margin: 14px 0 0; }
+.pf-chart figcaption { margin-bottom: 8px; }
+.pf summary { cursor: pointer; font-weight: 600; }

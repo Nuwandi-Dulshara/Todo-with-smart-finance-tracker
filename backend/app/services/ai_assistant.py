@@ -23,6 +23,7 @@ from app.schemas.calendar import CalendarEventCreate, ScheduleReminderCreate
 from app.schemas.finance import FinanceTransactionCreate
 from app.schemas.tasks import TaskCreate, TaskPatch
 from app.services.finance.ledger import create_finance_transaction
+from app.services.personal_finance_summary import financial_summaries, money_text
 
 ACTION_MODELS = {
     "create_task": TaskCreate,
@@ -128,7 +129,16 @@ def explicit_proposal(content, today, categories):
 
 
 def grounded_answer(content, context):
-    prompt = content.lower().strip(" ?.!")
+    prompt = content.lower().strip(" ?.!").replace("?", "")
+    summary_queries = {
+        "how much have i saved this month": ("savings", "month_activity", "Net savings this month"),
+        "how much money do other people owe me": ("loans", "receivables", "Outstanding loan receivables"),
+        "summarize my shared expenses": ("groups", "total", "Recorded shared spending"),
+    }
+    if prompt in summary_queries and "personal_finance" in context:
+        kind, key, label = summary_queries[prompt]
+        rows = [row for row in context["personal_finance"] if row["kind"] == kind]
+        return f"{label}: " + (", ".join(money_text(row, key) for row in rows) or "no recorded activity.")
     if prompt in {"show my overdue tasks", "show overdue tasks"}:
         rows = context["overdue_tasks"]
         if not rows:
@@ -363,6 +373,7 @@ def workspace_context(db, user_id, today: date, timezone: str):
     return {
         "today": today,
         "task_finance": financial_context[:45],
+        "personal_finance": financial_summaries(db, user_id, today),
         "week_to_date_productivity": {
             "completed": sum(
                 count

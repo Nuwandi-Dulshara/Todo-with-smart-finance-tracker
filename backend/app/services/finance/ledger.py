@@ -1336,6 +1336,13 @@ def owned_transaction(db: Session, user_id: int, tx_id: int) -> DashboardTransac
     return tx
 
 
+def ensure_transaction_is_independent(db: Session, tx: DashboardTransaction) -> None:
+    from app.models.shared_finance import PersonalFinanceLedgerLink
+
+    if db.get(PersonalFinanceLedgerLink, tx.id) is not None:
+        raise HTTPException(409, "This transaction is managed by its linked savings, loan, or shared expense record.")
+
+
 def update_finance_transaction(
     db: Session,
     user_id: int,
@@ -1348,6 +1355,7 @@ def update_finance_transaction(
         raise HTTPException(
             409, "Deleted transactions cannot be edited. Restore it first."
         )
+    ensure_transaction_is_independent(db, tx)
     if tx.is_transfer:
         raise HTTPException(
             409,
@@ -1772,6 +1780,14 @@ def soft_delete_transaction(
     if tx.bucket == "deleted":
         return tx
     now = datetime.now(UTC)
+
+    ensure_transaction_is_independent(db, tx)
+    from app.models.shared_finance import PersonalFinanceEntry
+
+    if tx.transfer_id is not None and db.scalar(select(PersonalFinanceEntry.id).where(
+        PersonalFinanceEntry.transfer_id == tx.transfer_id
+    )) is not None:
+        raise HTTPException(409, "Record a withdrawal or contribution on the savings goal to balance this transfer.")
 
     # Atomic handling of linked transfer legs
     if tx.transfer_id is not None:

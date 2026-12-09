@@ -3,6 +3,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app import models
 from app.core.config import settings
+from app.models import shared_finance  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))

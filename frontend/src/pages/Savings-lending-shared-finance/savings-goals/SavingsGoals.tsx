@@ -1,3 +1,5 @@
+import PersonalFinance from "../PersonalFinance";
+
 export default function SavingsGoals() {
-  return <h1>Savings Goals</h1>;
+  return <PersonalFinance kind="savings" />;
 }
