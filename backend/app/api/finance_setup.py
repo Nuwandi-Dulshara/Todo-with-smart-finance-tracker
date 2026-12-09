@@ -28,6 +28,7 @@ from app.models import (
     TransactionCategory,
     User,
 )
+from app.models.shared_finance import PersonalFinanceRecord
 from app.schemas import MAX_RECORD_ID
 from app.schemas.finance import (
     AccountBalanceAdjustRequest,
@@ -937,6 +938,19 @@ def get_account(account_id: PathId, user: CurrentUser, db: Database):
     return serialize_account(acc, metrics, currencies, default_curr.code)
 
 
+def account_used_by_personal_finance(db: Session, user_id: int, account_id: int) -> bool:
+    return db.scalar(
+        select(PersonalFinanceRecord.id)
+        .where(
+            PersonalFinanceRecord.user_id == user_id,
+            PersonalFinanceRecord.kind.in_(("savings", "loans")),
+            (PersonalFinanceRecord.details["account_id"].as_integer() == account_id)
+            | (PersonalFinanceRecord.details["destination_account_id"].as_integer() == account_id),
+        )
+        .limit(1)
+    ) is not None
+
+
 @router.patch("/accounts/{account_id}", response_model=FinanceAccountResponse)
 def update_account(
     account_id: PathId, payload: FinanceAccountUpdate, user: CurrentUser, db: Database
@@ -983,6 +997,8 @@ def update_account(
                 409,
                 "Cannot change the currency of an account that already has recorded transactions.",
             )
+        if account_used_by_personal_finance(db, user.id, acc.id):
+            raise HTTPException(409, "This account is linked to a savings goal or loan.")
         new_c = payload.currency_code.upper()
         if new_c not in currencies:
             raise HTTPException(422, f"Currency '{new_c}' is not configured.")
@@ -1120,6 +1136,8 @@ def delete_account(account_id: PathId, user: CurrentUser, db: Database):
             RecurringTransaction.account_id == acc.id,
         )
     )
+    if account_used_by_personal_finance(db, user.id, acc.id):
+        raise HTTPException(409, "This account is linked to a savings goal or loan.")
     if any(x is not None for x in (used_tx, used_transfer, used_rec)):
         raise HTTPException(
             409,

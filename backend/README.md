@@ -25,6 +25,7 @@ docker compose --env-file infrastructure/.env -f infrastructure/compose.yaml up 
 - **Task Management (`/api/v1/tasks`, `/api/v1/task-categories`, `/api/v1/recurring-tasks`, `/api/v1/time-tracking`, `/api/v1/task-history`)**: Full task lifecycle, Kanban ordering, background recurrence scheduler, active/manual timers, soft/permanent deletion, and audit history.
 - **Finance & Expense Management (`/api/v1/finance`)**: Exact `Decimal` multi-currency ledger, categories, accounts, payment methods, dual-leg transfers, income/expense CRUD, authenticated receipt attachments, budgets, recurring transactions, bills & partial/full payments, audit history, analytics, and PDF / Excel (`.xlsx`) / CSV report exports.
 - **Calendar & Scheduling (`/api/v1/calendar`)**: Projects CRUD, Calendar Events CRUD with recurrence & companion reminders, unified cross-module schedule feed, record-type-aware rescheduling/completion/deletion, Reminders & Schedules with snooze/pause/resume, and deduplicated In-App Notifications.
+- **Savings, Lending & Shared Finance (`/api/v1/personal-finance`)**: Savings goals, linked account contributions, loans, repayments, contacts, shared expense groups, settlements, and CSV summaries.
 
 ## Quality Checks
 

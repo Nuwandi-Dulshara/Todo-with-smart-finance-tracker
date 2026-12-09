@@ -1,3 +1,5 @@
+import PersonalFinance from "../PersonalFinance";
+
 export default function LendingBorrowing() {
-  return <h1>Lending and Borrowing</h1>;
+  return <PersonalFinance kind="loans" />;
 }

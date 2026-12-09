@@ -1,3 +1,5 @@
+import PersonalFinance from "../PersonalFinance";
+
 export default function SplitSharedExpenses() {
-  return <h1>Split and Shared Expenses</h1>;
+  return <PersonalFinance kind="groups" />;
 }

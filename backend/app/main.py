@@ -15,6 +15,8 @@ from app.api.dashboard import router as dashboard_router
 from app.api.finance_operations import router as finance_operations_router
 from app.api.finance_setup import router as finance_setup_router
 from app.api.recurring_tasks import router as recurring_tasks_router
+from app.api.shared_finance import process_personal_finance_schedules
+from app.api.shared_finance import router as shared_finance_router
 from app.api.task_categories import router as task_categories_router
 from app.api.task_finance import router as task_finance_router
 from app.api.task_history import router as task_history_router
@@ -39,6 +41,8 @@ async def _recurrence_worker_loop() -> None:
                 process_due_recurring_tasks(db)
                 process_due_recurring_transactions(db)
                 process_due_reminders_and_notifications(db)
+            with SessionLocal() as db:
+                process_personal_finance_schedules(db)
             with SessionLocal() as db:
                 process_automations(db)
             with SessionLocal() as db:
@@ -108,6 +112,7 @@ app.include_router(recurring_tasks_router)
 app.include_router(time_tracking_router)
 app.include_router(task_history_router)
 app.include_router(task_finance_router)
+app.include_router(shared_finance_router)
 
 
 @app.exception_handler(SQLAlchemyError)
